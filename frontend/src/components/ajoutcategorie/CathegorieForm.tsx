@@ -1,7 +1,7 @@
 
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { uploadProductImage, createDashboardCategory } from "../hooks/useFetchQuery";
+import { uploadProductImage, createDashboardCategory } from "../../hooks/useFetchQuery";
 
 /* ---------- Toast réutilisable ---------- */
 const Toast: React.FC<{

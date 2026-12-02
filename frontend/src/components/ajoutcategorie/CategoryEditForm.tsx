@@ -7,9 +7,9 @@ import {
   getDashboardCategories,
   uploadProductImage,  
   createDashboardCategory,
-} from "../hooks/useFetchQuery";
-import type { ApiCategory } from "../hooks/useFetchQuery";
-import ComboCreate, { type ComboOption } from "./ComboCreate";
+} from "../../hooks/useFetchQuery";
+import type { ApiCategory } from "../../hooks/useFetchQuery";
+import ComboCreate, { type ComboOption } from "../ComboCreate";
 
 /* ---------- Toast réutilisable ---------- */
 const Toast: React.FC<{

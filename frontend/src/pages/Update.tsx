@@ -1,9 +1,9 @@
 import React from 'react'
-import Sidebar from '../components/Sidebar'
+import Sidebar from '../components/ajoutproduit/Sidebar'
 import Header from '../components/ajoutproduit/Header'
 import Banner from '../components/ajoutproduit/Banner'
-import ProductForm from '../components/ProductForm'
-import RightPanel1 from '../components/RightPanel1'
+import ProductForm from '../components/ajoutproduit/ProductForm'
+import RightPanel1 from '../components/ajoutproduit/RightPanel1'
 
 const Update: React.FC = () => {
     return (
