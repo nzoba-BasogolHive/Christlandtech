@@ -87,7 +87,8 @@ INSTALLED_APPS = [
     "rest_framework",
     "corsheaders",
     "csp",
-
+    'drf_spectacular',
+    "drf_spectacular_sidecar",
     # App principale
     "christland",
 ]
@@ -281,11 +282,27 @@ LOGGING = {
 
 # === DRF ===
 REST_FRAMEWORK = {
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+        'rest_framework.authentication.BasicAuthentication',
+    ],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "christland.auth_jwt.JWTAuthentication",
+    "christland.auth_jwt.JWTAuthentication",
     ),
+}
+
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "ChristlandTech API",
+    "DESCRIPTION": "Documentation des API ChristlandTech",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SWAGGER_UI_DIST": "SIDECAR",
+    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+    "REDOC_DIST": "SIDECAR",
 }
 
 # === Cache ===

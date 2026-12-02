@@ -15,6 +15,7 @@ from django.utils import timezone
 from datetime import datetime, time
 from django.utils.decorators import method_decorator
 from django.views.decorators.vary import vary_on_headers
+from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiResponse
 from django.core.cache import cache
 import logging
 logger = logging.getLogger(__name__)
@@ -661,7 +662,41 @@ class CategoryListBase(APIView):
 class CategoryListPublic(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
-
+    @extend_schema(
+            tags=["Catalogue"],
+            summary="Liste publique des catégories",
+            description=(
+                "Retourne la liste des catégories actives du catalogue avec leurs sous-catégories. "
+                "L'API prend en compte la langue via le paramètre `lang`, l'en-tête `X-Lang` "
+                "ou l'en-tête `Accept-Language`. Les résultats sont mis en cache pendant 5 minutes."
+            ),
+            parameters=[
+                OpenApiParameter(
+                    name="lang",
+                    type=str,
+                    required=False,
+                    description="Langue souhaitée. Exemple : fr ou en.",
+                ),
+                OpenApiParameter(
+                    name="X-Lang",
+                    type=str,
+                    required=False,
+                    location=OpenApiParameter.HEADER,
+                    description="Langue envoyée dans l'en-tête. Exemple : fr ou en.",
+                ),
+                OpenApiParameter(
+                    name="Accept-Language",
+                    type=str,
+                    required=False,
+                    location=OpenApiParameter.HEADER,
+                    description="Langue du navigateur. Exemple : fr-FR ou en-US.",
+                ),
+            ],
+            responses={
+                200: CategorieMiniSerializer(many=True),
+                500: OpenApiResponse(description="Erreur interne du serveur."),
+            },
+        )
     @method_decorator(vary_on_headers("Accept-Language", "X-Lang"))
     def get(self, request):
         # langue actuelle (pour que le cache respecte les traductions)
@@ -2967,28 +3002,123 @@ class ProductClickView(APIView):
         return Response({"ok": True, "count": prod.commande_count}, status=200)
 
 
+
 class ProductPublicDetailView(APIView):
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request, slug):
         prod = get_object_or_404(
-            Produits.objects.filter(est_actif=True, visible=1, is_deleted=False)
+            Produits.objects.filter(
+                est_actif=True,
+                visible=1,
+                is_deleted=False
+            )
             .select_related("categorie", "marque")
-            .prefetch_related("images", "variantes"),
+            .prefetch_related(
+                "images",
+                "specs",
+                "variantes__specs",
+                "variantes__couleur"
+            ),
             slug=slug
         )
 
-        img = prod.images.filter(principale=True).first() or prod.images.order_by("position", "id").first()
+        images = list(
+            prod.images.all().order_by(
+                "-principale", "position", "id"
+            )
+        )
+
+        variantes = list(
+            prod.variantes.filter(est_actif=True)
+            .select_related("couleur")
+        )
+
+        total_stock = sum(
+            max(0, v.stock or 0) for v in variantes
+        )
+
+        prix = [
+            v.prix for v in variantes
+            if v.prix is not None
+        ]
 
         data = {
             "id": prod.id,
             "slug": prod.slug,
             "nom": prod.nom,
+
             "description_courte": prod.description_courte,
             "description_long": prod.description_long,
-            "image": _abs_media(request, img.url if img else None),
+
+            "marque": {
+                "nom": prod.marque.nom,
+                "slug": prod.marque.slug
+            } if prod.marque else None,
+
+            "categorie": {
+                "nom": prod.categorie.nom,
+                "slug": prod.categorie.slug
+            } if prod.categorie else None,
+
+            "etat": prod.etat,
+            "garantie_mois": prod.garantie_mois,
+            "dimensions": prod.dimensions,
+            "poids_grammes": prod.poids_grammes,
+
+            "stock": total_stock,
+            "disponibilite": (
+                "En stock" if total_stock > 0
+                else "Rupture de stock"
+            ) if variantes else None,
+
+            "prix_from": (
+                str(min(prix)) if prix else None
+            ),
+
+            "image": (
+                _abs_media(request, images[0].url)
+                if images else None
+            ),
+
+            "images": [
+                {
+                    "url": _abs_media(request, im.url),
+                    "alt_text": im.alt_text,
+                    "position": im.position,
+                    "principale": im.principale,
+                }
+                for im in images
+            ],
+
+            "specs_produit": _specs_to_filled_list(
+                prod.specs.all()
+            ),
+
+            "variantes": [
+                {
+                    "id": v.id,
+                    "sku": v.sku,
+                    "code_barres": v.code_barres,
+                    "prix": (
+                        str(v.prix)
+                        if v.prix is not None else None
+                    ),
+                    "stock": v.stock,
+                    "couleur": {
+                        "nom": v.couleur.nom
+                    } if v.couleur else None,
+                    "specs": _specs_to_filled_list(
+                        v.specs.all()
+                    )
+                }
+                for v in variantes
+            ]
         }
+
         return Response(data)
+
 
 
 
@@ -3902,9 +4032,14 @@ class DashboardCategoriesTreeView(APIView):
 
         return Response(roots, status=status.HTTP_200_OK)
 
-
-
 class IsSuperAdmin(BasePermission):
     def has_permission(self, request, view):
         u = getattr(request, "user", None)
         return bool(u and u.is_authenticated and getattr(u, "role", "") == "super_admin")
+
+
+
+
+
+
+    

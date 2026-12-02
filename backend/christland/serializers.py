@@ -502,6 +502,18 @@ class ProduitCardSerializer(I18nTranslateMixin, serializers.ModelSerializer):
     promo_now = serializers.SerializerMethodField()
     promo_fin = serializers.SerializerMethodField()
 
+    # Champs publics nécessaires pour la fiche technique du modal.
+    etat = serializers.CharField(read_only=True)
+    garantie_mois = serializers.IntegerField(read_only=True)
+    dimensions = serializers.CharField(read_only=True)
+    poids_grammes = serializers.IntegerField(read_only=True)
+    description_long = serializers.CharField(read_only=True)
+    specs_produit = serializers.SerializerMethodField()
+    specs_variante = serializers.SerializerMethodField()
+    stock = serializers.SerializerMethodField()
+    disponibilite = serializers.SerializerMethodField()
+    prix_normal = serializers.SerializerMethodField()
+
     class Meta:
         model = Produits
         fields = (
@@ -513,7 +525,71 @@ class ProduitCardSerializer(I18nTranslateMixin, serializers.ModelSerializer):
             "promo_now",
             "promo_fin",
             "image", "specs", "state",
+            "description_long", "etat", "garantie_mois", "dimensions", "poids_grammes",
+            "specs_produit", "specs_variante", "stock", "disponibilite", "prix_normal",
         )
+
+    def _filled_specs(self, manager):
+        """Caractéristiques structurées ; pas de prix d'achat dans la réponse publique."""
+        if manager is None:
+            return []
+        output = []
+        for sp in manager.all():
+            attr = getattr(sp, "attribut", None)
+            if attr is None or not getattr(attr, "actif", False):
+                continue
+            choice = getattr(sp, "valeur_choice", None)
+            val = (
+                getattr(choice, "valeur", None) if choice is not None
+                else None
+            )
+            if val in (None, ""):
+                val = getattr(sp, "valeur_text", None)
+            if val in (None, ""):
+                val = getattr(sp, "valeur_int", None)
+            if val in (None, ""):
+                val = getattr(sp, "valeur_dec", None)
+            if val in (None, ""):
+                continue
+            output.append({
+                "code": attr.code,
+                "libelle": attr.libelle or attr.code,
+                "unite": getattr(attr, "unite", "") or "",
+                "value": str(val),
+            })
+        return output
+
+    def get_specs_produit(self, obj):
+        return self._filled_specs(getattr(obj, "specs", None))
+
+    def get_specs_variante(self, obj):
+        var = next((v for v in obj.variantes.all() if v.est_actif), None)
+        return self._filled_specs(getattr(var, "specs", None)) if var else []
+
+    def get_stock(self, obj):
+        vars_actives = [v for v in obj.variantes.all() if v.est_actif]
+        if not vars_actives:
+            return None
+        return sum(max(0, v.stock or 0) for v in vars_actives)
+
+    def get_disponibilite(self, obj):
+        stock = self.get_stock(obj)
+        if stock is None:
+            return None
+        # Ne pas confondre rupture de stock et disponibilité sur commande.
+        return "En stock" if stock > 0 else "Rupture de stock"
+
+    def get_prix_normal(self, obj):
+        prices = [v.prix for v in obj.variantes.all()
+                  if v.est_actif and v.prix is not None]
+        return min(prices) if prices else None
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        # VarianteSerializer sert aussi à l'administration ; ne jamais exposer le prix d'achat ici.
+        for v in data.get("variantes") or []:
+            v.pop("prix_achat", None)
+        return data
 
     # -------------------------
     # Helpers timezone SAFE

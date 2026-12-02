@@ -1,5 +1,16 @@
 from django.urls import path
 from django.views.decorators.csrf import csrf_exempt  # ⬅️ AJOUTER ÇA
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView
+from .specifications_api import (
+    SpecificationsApplicablesView,
+    SpecificationsCategoriesView,
+    SpecificationsDetailView,
+    SpecificationsListeCreationView,
+    SpecificationsLiaisonDetailView,
+    SpecificationsOptionsDetailView,
+    SpecificationsOptionsListeCreationView,
+)
+
 from .views import (
     CategoryProductList, CategoryFilters,CategoryListPublic, ProductMiniView,CategoryListDashboard,
     BlogHeroView, BlogPostsView, LatestProductsView, ContactMessageView,
@@ -15,6 +26,9 @@ from .views import (
 app_name = "christland"
 
 urlpatterns = [
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/docs/", SpectacularSwaggerView.as_view(url_name="christland:schema"), name="swagger-ui"),
+    path("api/redoc/", SpectacularRedocView.as_view(url_name="christland:schema"), name="redoc"),
     # Catalog
     path("api/catalog/marques/", MarquesListView.as_view(), name="catalog_marques"),
     path("api/catalog/couleurs/", CouleursListView.as_view(), name="catalog_couleurs"),
@@ -31,13 +45,10 @@ urlpatterns = [
     path("api/blog/hero/", BlogHeroView.as_view(), name="api_blog_hero"),
     path("api/blog/posts/", BlogPostsView.as_view(), name="api_blog_posts"),
     path("api/blog/latest/", BlogLatestView.as_view(), name="api_blog_latest"),
-
     # Contact
     path("api/contact/messages/", ContactMessageView.as_view(), name="contact-messages"),
-
     # Uploads
     path("api/uploads/images/",csrf_exempt(UploadProductImageView.as_view()), name="upload-product-image"),
-
     # Public auth
     path("api/dashboard/auth/login/", LoginView.as_view(), name="auth-login"),
     path("api/dashboard/auth/me/", MeView.as_view(), name="auth-me"),
@@ -63,5 +74,46 @@ urlpatterns = [
     path( "api/dashboard/categories/select/", DashboardCategoriesSelectView.as_view(), name="dashboard-categories-select", ),
     path( "api/dashboard/categories/tree/", DashboardCategoriesTreeView.as_view(), name="dashboard-categories-tree",),
     path("dashboard/articles/<int:pk>/restore/", DashboardArticleRestoreView.as_view()),
-    
+    # =========================================
+# NOUVEAU — CARACTÉRISTIQUES TECHNIQUES
+# =========================================
+
+path(
+    "api/dashboard/specifications/",
+    SpecificationsListeCreationView.as_view(),
+    name="dashboard-specifications",
+),
+path(
+    "api/dashboard/specifications/categories/",
+    SpecificationsCategoriesView.as_view(),
+    name="dashboard-specifications-categories",
+),
+path(
+    "api/dashboard/specifications/applicables/",
+    SpecificationsApplicablesView.as_view(),
+    name="dashboard-specifications-applicables",
+),
+path(
+    "api/dashboard/specifications/<int:pk>/",
+    SpecificationsDetailView.as_view(),
+    name="dashboard-specifications-detail",
+),
+
+path(
+    "api/dashboard/specifications/<int:pk>/liaisons/<int:categorie_id>/",
+    SpecificationsLiaisonDetailView.as_view(),
+    name="dashboard-specifications-liaison-detail",
+),
+
+path(
+    "api/dashboard/specifications/<int:pk>/options/",
+    SpecificationsOptionsListeCreationView.as_view(),
+    name="dashboard-specifications-options",
+),
+
+path(
+    "api/dashboard/specifications/<int:pk>/options/<int:option_id>/",
+    SpecificationsOptionsDetailView.as_view(),
+    name="dashboard-specifications-options-detail",
+),
 ]

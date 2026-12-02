@@ -460,12 +460,39 @@ class ValeurAttribut(models.Model):
     slug = models.SlugField(max_length=140)
     class Meta: db_table="attributs_valeurs"; unique_together=[("attribut","slug")]; ordering=["valeur"]
 
+
 class CategorieAttribut(models.Model):
-    categorie = models.ForeignKey(Categories, on_delete=models.CASCADE, related_name="attributs")
-    attribut = models.ForeignKey(Attribut, on_delete=models.CASCADE, related_name="categories")
+    categorie = models.ForeignKey(
+        Categories,
+        on_delete=models.CASCADE,
+        related_name="attributs",
+    )
+
+    attribut = models.ForeignKey(
+        Attribut,
+        on_delete=models.CASCADE,
+        related_name="categories",
+    )
+
     obligatoire = models.BooleanField(default=False)
     ordre = models.IntegerField(default=0)
-    class Meta: db_table="categories_attributs"; unique_together=[("categorie","attribut")]; ordering=["ordre"]
+
+    # Nouveau : niveau de la caractéristique
+    niveau = models.CharField(
+        max_length=10,
+        choices=[
+            ("produit", "Produit"),
+            ("variante", "Variante"),
+        ],
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        db_table = "categories_attributs"
+        unique_together = [("categorie", "attribut")]
+        ordering = ["ordre"]
+
 
 class SpecProduit(models.Model):
     produit = models.ForeignKey(Produits, on_delete=models.CASCADE, related_name="specs")
