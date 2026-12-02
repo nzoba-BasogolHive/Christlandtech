@@ -3,9 +3,9 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { motion, type Variants } from "framer-motion";
 
-import imgSecurite from "../assets/images/achat/69249ff2-e5f5-438f-9427-d61c3295ca52.webp";
-import imgReseau from "../assets/images/achat/Réseau informatique_.webp";
-import imgMerci from "../assets/images/achat/Profession.webp";
+import imgSecurite from "../../assets/images/achat/69249ff2-e5f5-438f-9427-d61c3295ca52.webp";
+import imgReseau from "../../assets/images/achat/Réseau informatique_.webp";
+import imgMerci from "../../assets/images/achat/Profession.webp";
 
 type ExtraItem = {
   title: string;

@@ -1,9 +1,9 @@
 import React from 'react'
-import Sidebar from '../components/Sidebar'
-import Header from '../components/Header'
-import Banner from '../components/Banner'
-import ProductForm from '../components/ProductForm'
-import RightPanel1 from '../components/RightPanel1'
+import Sidebar from '../components/ajoutproduit/Sidebar'
+import Header from '../components/ajoutproduit/Header'
+import Banner from '../components/ajoutproduit/Banner'
+import ProductForm from '../components/ajoutproduit/ProductForm'
+import RightPanel1 from '../components/ajoutproduit/RightPanel1'
 
 const AddProduct: React.FC = () => {
   return (
@@ -23,9 +23,9 @@ const AddProduct: React.FC = () => {
               <ProductForm />
             </div>
 
-            
-              <RightPanel1 />
-            
+
+            <RightPanel1 />
+
           </div>
         </div>
       </div>

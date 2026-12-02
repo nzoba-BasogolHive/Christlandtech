@@ -6,6 +6,8 @@ import ScrollToTop from "./components/ScrollToTop";
 import PrivateRoute from "./components/PrivateRoute";
 import GlobalLoader from "./components/GlobalLoader";
 import { useGlobalLoading } from "./hooks/useFetchQuery";
+import ScrollToTopButton from "./components/ScrollToTopButton";
+import Navbar from "./components/Navbar";
 
 // 🔹 PAGES CHARGÉES EN CHUNKS (code splitting)
 const Accueil = lazy(() => import("./pages/Accueil"));
@@ -22,6 +24,10 @@ const UpdateProduct = lazy(() => import("./pages/UpdateProduct"));
 const UpdateArticle = lazy(() => import("./pages/UpdateArticle"));
 const UpdateCathegorie = lazy(() => import("./pages/UpdateCathegorie"));
 const AddCathegorie = lazy(() => import("./pages/AddCathegorie"));
+const AddSpecification = lazy(() => import("./pages/AddSpecification"));
+
+
+
 // const ProduitDetail = lazy(() => import("./pages/ProduitDetail"));
 const App: React.FC = () => {
   const { i18n } = useTranslation();
@@ -39,6 +45,7 @@ const App: React.FC = () => {
       <GlobalLoader />
     </div>
   );
+const isDashboardRoute = pathname.startsWith("/dashboard");
 
   return (
     <>
@@ -50,8 +57,10 @@ const App: React.FC = () => {
       )}
 
       {/* Loader affiché pendant le chargement des pages lazy (avant que le contenu arrive) */}
-      <Suspense fallback={suspenseFallback}>
-        <ScrollToTop />
+<Suspense fallback={suspenseFallback}>
+  {!isDashboardRoute && <Navbar />}
+  {!isDashboardRoute && <ScrollToTopButton />}
+  <ScrollToTop />
         <main className="relative min-h-screen">
           <Routes key={i18n.language}>
             {/* === PUBLIC (chemins canoniques) === */}
@@ -64,6 +73,7 @@ const App: React.FC = () => {
             {/* === AUTH (canoniques) === */}
             <Route path="/dashboard/inscription" element={<Sighup />} />
             <Route path="/dashboard/connexion" element={<Connexion />} />
+            <Route path="/dashboard/Ajouter_specification" element={<AddSpecification />} />
 
             {/* === DASHBOARD PRIVÉ (canoniques) === */}
             <Route

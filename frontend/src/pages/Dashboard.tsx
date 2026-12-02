@@ -1,10 +1,10 @@
 import React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
+import Sidebar from "../components/ajoutproduit/Sidebar";
+import Header from "../components/ajoutproduit/Header";
 import StatCard from "../components/StatCard";
 import ProductTable from "../components/ProductTable";
-import RightPanel from "../components/RightPanel";
+import RightPanel from "../components/ajoutproduit/RightPanel";
 import TopToast from "../components/TopToast";
 import { useDashboardStats } from "../hooks/useFetchQuery";
 
@@ -18,23 +18,23 @@ const Dashboard: React.FC = () => {
     return s ?? null;
   });
 
-React.useEffect(() => {
-  const st: any = location.state;
+  React.useEffect(() => {
+    const st: any = location.state;
 
-  if (st?.flash) {
-    navigate(
-      { pathname: location.pathname, search: location.search }, // ✅ garde ?tab=categories
-      { replace: true, state: null } // ✅ enlève juste le state
-    );
-  }
-}, [location.state, location.pathname, location.search, navigate]);
+    if (st?.flash) {
+      navigate(
+        { pathname: location.pathname, search: location.search }, // ✅ garde ?tab=categories
+        { replace: true, state: null } // ✅ enlève juste le state
+      );
+    }
+  }, [location.state, location.pathname, location.search, navigate]);
 
   // Stats
   const { data: stats, loading: statsLoading, error: statsError } = useDashboardStats();
   const fmt = (n?: number) => (typeof n === "number" ? n.toLocaleString("fr-FR") : "—");
 
   return (
-      <div className="relative mx-auto w-full px-6 sm:px-10 lg:px-20 py-10 bg-[#F4F5F8] h-full md:h-[100vh] overflow-hidden">
+    <div className="relative mx-auto w-full px-6 sm:px-10 lg:px-20 py-10 bg-[#F4F5F8] h-full md:h-[100vh] overflow-hidden">
       {/* ✅ Popup animé */}
       {flash && (
         <TopToast
@@ -52,7 +52,7 @@ React.useEffect(() => {
           <Header />
 
           {/* Statistiques */}
-         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4 mt-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4 mt-4">
 
             <StatCard
               icon="users"

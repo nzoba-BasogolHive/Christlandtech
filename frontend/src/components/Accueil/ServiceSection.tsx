@@ -4,8 +4,7 @@ import { FaArrowRight } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion, useInView } from "framer-motion";
-
-import heroServiceBg from "../assets/images/hero3.webp";
+import heroServiceBg from "../../assets/images/hero3.webp";
 
 const ServiceSection: React.FC = () => {
   const navigate = useNavigate();

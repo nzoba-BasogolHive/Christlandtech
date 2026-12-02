@@ -7,9 +7,9 @@ import {
   FiChevronDown,
 } from "react-icons/fi";
 import { MdClose } from "react-icons/md";
-import iphone from "../assets/images/Apple Iphone 15 Black Smartphone PNG _ TopPNG.png";
+import iphone from "../../assets/images/Apple Iphone 15 Black Smartphone PNG _ TopPNG.png";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useSearchParams, useParams } from "react-router-dom";
+import { useNavigate, useSearchParams, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import type { Variants, Transition } from "framer-motion";
 import {
@@ -19,9 +19,9 @@ import {
   type ApiProduct,
   recordProductClick,
   media,
-} from "../hooks/useFetchQuery";
+} from "../../hooks/useFetchQuery";
 
-import type { ProduitMini } from "../pages/Produits";
+import type { ProduitMini } from "../../pages/Produits";
 
 /* ==================== UI Types ==================== */
 type Option = { label: string; value: string };
@@ -134,9 +134,8 @@ const FilterGroup: React.FC<FilterGroupProps> = ({
       <div className="mt-2 border-t border-[#00A8E8]" />
 
       <div
-        className={`grid transition-[grid-template-rows] duration-300 ease-out ${
-          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-        }`}
+        className={`grid transition-[grid-template-rows] duration-300 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+          }`}
       >
         <div className="overflow-hidden">
           <div className="mt-3 space-y-2 text-sm">
@@ -171,11 +170,10 @@ const FilterGroup: React.FC<FilterGroupProps> = ({
                     className="h-4 w-4 rounded-full border border-gray-300 accent-gray-300 checked:accent-[#00A8E8] transition-all duration-200"
                   />
                   <span
-                    className={`transition-colors duration-200 ${
-                      isChecked
+                    className={`transition-colors duration-200 ${isChecked
                         ? "text-[#00A8E8] font-semibold"
                         : "text-gray-700"
-                    }`}
+                      }`}
                   >
                     {opt.label}
                   </span>
@@ -190,103 +188,174 @@ const FilterGroup: React.FC<FilterGroupProps> = ({
 };
 
 const ProductCard: React.FC<{
-  slug: string;
-  categorySlug?: string;
   name: string;
   price?: number | null;
   oldPrice?: number | null;
-  img?: string;
+  images?: string[];
   desc?: string;
   promoNow?: boolean;
   promoFin?: string | null;
   onOrder?: () => void;
-}> = ({ slug, categorySlug, name, price, oldPrice, img, desc, promoNow, promoFin, onOrder }) => {
-  const { t } = useTranslation();
+}> = ({
+  name,
+  price,
+  oldPrice,
+  images = [],
+  desc,
+  promoNow,
+  promoFin,
+  onOrder,
+}) => {
+    const { t } = useTranslation();
+    const [imageIndex, setImageIndex] = React.useState(0);
 
-const productHref =
-  categorySlug && categorySlug !== "tous"
-    ? `/produits/${categorySlug}/${slug}`
-    : `/produit/${slug}`;
+    const safeImages = images.length > 0 ? images : [FALLBACK_IMG];
+    const currentImage = safeImages[imageIndex];
+    const hasManyImages = safeImages.length > 1;
 
-console.log("ProductCard =>", { categorySlug, slug, productHref });
+    const prevImage = (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setImageIndex((prev) =>
+        prev === 0 ? safeImages.length - 1 : prev - 1
+      );
+    };
 
-  return (
-    <article className="group rounded-2xl border border-gray-200 bg-white p-4 shadow transition-shadow hover:shadow-lg">
-      <Link to={productHref} className="block">
-  <div className="relative w-full bg-white border border-gray-100 rounded-xl">
-    {promoNow && (
-      <span className="absolute top-2 left-2 z-20 bg-red-600 text-white text-[11px] font-semibold px-2 py-1 rounded-md shadow-lg ring-1 ring-red-500/30 pointer-events-none select-none">
-        PROMO
-      </span>
-    )}
-    <div className="pt-[100%] md:pt-[75%]" />
-    <img
-      src={img}
-      alt={name}
-      loading="lazy"
-      width={800}
-      height={600}
-      className="absolute inset-0 h-full w-full object-contain rounded-xl transition-transform duration-300 ease-out group-hover:scale-[1.02]"
-      onError={(e) => {
-        (e.currentTarget as HTMLImageElement).src = FALLBACK_IMG;
-      }}
-    />
-  </div>
-</Link>
+    const nextImage = (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setImageIndex((prev) =>
+        prev === safeImages.length - 1 ? 0 : prev + 1
+      );
+    };
 
-<Link to={productHref} className="block">
-  <h3 className="mt-3 text-[15px] sm:text-base font-semibold text-gray-900 hover:text-[#00A8E8]">
-    {name}
-  </h3>
-</Link>
-      {desc ? (
-        <p className="mt-1 line-clamp-2 text-sm text-gray-500">{desc}</p>
-      ) : null}
-
-      <div className="mt-3 flex items-center justify-between">
-        {typeof price === "number" ? (
-          <span className="text-xl sm:text-xl md:text-sm lg:text-2xl font-bold text-gray-900">
-            {fmt(price)}
-          </span>
-        ) : (
-          <span />
-        )}
-        {typeof oldPrice === "number" &&
-          typeof price === "number" &&
-          oldPrice > price && (
-            <span className="text-sm sm:text-base md:text-text-base lg:text-lg text-gray-500 line-through">
-              {fmt(oldPrice)}
-            </span>
-          )}
-      </div>
-
-      {promoNow && promoFin && (
-        <p className="mt-1 text-xs text-gray-500">
-          🔔 Offre valable jusqu’au{" "}
-          {new Date(promoFin).toLocaleDateString("fr-FR")}
-        </p>
-      )}
-
-      <div className="mt-3 flex items-center">
+    return (
+      <article className="group relative rounded-2xl border border-gray-200 bg-white p-4 shadow transition-shadow hover:shadow-lg">
+        {/* Toute la carte ouvre la commande, sauf les contrôles interactifs au-dessus. */}
         <button
+          type="button"
           onClick={onOrder}
-          className="rounded-lg border px-3 py-1.5 text-sm sm:text-md font-medium bg-[#00A8E8] text-white border-[#00A8E8] hover:opacity-90"
-        >
-          {t("stat2.commander")}
-        </button>
-      </div>
-    </article>
-  );
-};
+          aria-label={`Ouvrir la commande pour ${name}`}
+          className="absolute inset-0 z-10 w-full cursor-pointer rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00A8E8]"
+        />
+        <div className="block">
+          <div className="relative w-full bg-white border border-gray-100 rounded-xl overflow-hidden">
+            {promoNow && (
+              <span className="absolute top-2 left-2 z-20 bg-red-600 text-white text-[11px] font-semibold px-2 py-1 rounded-md shadow-lg ring-1 ring-red-500/30 pointer-events-none select-none">
+                PROMO
+              </span>
+            )}
 
+            <div className="pt-[100%] md:pt-[75%]" />
+
+            <img
+              src={currentImage}
+              alt={name}
+              loading="lazy"
+              width={800}
+              height={600}
+              className="absolute inset-0 h-full w-full object-contain rounded-xl transition-transform duration-300 ease-out group-hover:scale-[1.02]"
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).src = FALLBACK_IMG;
+              }}
+            />
+
+            {hasManyImages && (
+              <>
+                <button
+                  type="button"
+                  onClick={prevImage}
+                  className="absolute left-2 top-1/2 z-30 -translate-y-1/2 h-8 w-8 rounded-full bg-white/90 text-gray-800 shadow flex items-center justify-center hover:bg-[#00A8E8] hover:text-white transition"
+                  aria-label="Image précédente"
+                >
+                  <FiChevronLeft />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={nextImage}
+                  className="absolute right-2 top-1/2 z-30 -translate-y-1/2 h-8 w-8 rounded-full bg-white/90 text-gray-800 shadow flex items-center justify-center hover:bg-[#00A8E8] hover:text-white transition"
+                  aria-label="Image suivante"
+                >
+                  <FiChevronRight />
+                </button>
+
+                <div className="absolute bottom-2 left-1/2 z-30 -translate-x-1/2 flex gap-1">
+                  {safeImages.map((_, i) => (
+                    <span
+                      key={i}
+                      className={`h-1.5 w-1.5 rounded-full ${i === imageIndex ? "bg-[#00A8E8]" : "bg-gray-300"
+                        }`}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Clic sur la désignation : même ouverture de commande que le bouton Commander. */}
+        <h3 className="mt-3 text-[15px] sm:text-base font-semibold">
+          <button
+            type="button"
+            onClick={onOrder}
+            aria-label={`Commander ${name}`}
+            className="relative z-20 block w-full cursor-pointer text-left text-gray-900 transition-colors hover:text-[#00A8E8] focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00A8E8]"
+          >
+            {name}
+          </button>
+        </h3>
+
+        {desc ? (
+          <p className="mt-1 line-clamp-2 text-sm text-gray-500">{desc}</p>
+        ) : null}
+
+        <div className="mt-3 flex items-center justify-between">
+          {typeof price === "number" ? (
+            <span className="text-xl sm:text-xl md:text-sm lg:text-2xl font-bold text-gray-900">
+              {fmt(price)}
+            </span>
+          ) : (
+            <span />
+          )}
+
+          {typeof oldPrice === "number" &&
+            typeof price === "number" &&
+            oldPrice > price && (
+              <span className="text-sm sm:text-base md:text-text-base lg:text-lg text-gray-500 line-through">
+                {fmt(oldPrice)}
+              </span>
+            )}
+        </div>
+
+        {promoNow && promoFin && (
+          <p className="mt-1 text-xs text-gray-500">
+            🔔 Offre valable jusqu’au{" "}
+            {new Date(promoFin).toLocaleDateString("fr-FR")}
+          </p>
+        )}
+
+        <div className="mt-3 flex items-center">
+          <button
+            onClick={onOrder}
+            type="button"
+            className="relative z-20 rounded-lg border px-3 py-1.5 text-sm sm:text-md font-medium bg-[#00A8E8] text-white border-[#00A8E8] hover:opacity-90"
+          >
+            {t("stat2.commander")}
+          </button>
+        </div>
+      </article>
+    );
+  };
 /* ==================== Composant principal ==================== */
 
 const Presentation: React.FC<PresentationProps> = ({ onOrder }) => {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const q = (searchParams.get("q") || "").trim();
+  const focusId = (searchParams.get("focus") || "").trim();
   const { categorySlug: urlCategorySlug } = useParams();
-const navigate = useNavigate();
+  const navigate = useNavigate();
   // 🔁 Rafraîchir la page quand on arrive avec ?refresh=1
   React.useEffect(() => {
     const flag = searchParams.get("refresh");
@@ -361,14 +430,14 @@ const navigate = useNavigate();
   }, [syncEdges]);
 
   /** Catégorie active (slug) + sous-catégorie (slug) */
-const [categorySlug, setCategorySlug] = React.useState<string>(
-  urlCategorySlug || "tous"
-);
+  const [categorySlug, setCategorySlug] = React.useState<string>(
+    urlCategorySlug || "tous"
+  );
   const [subSlug, setSubSlug] = React.useState<string>("");
-React.useEffect(() => {
-  setCategorySlug(urlCategorySlug || "tous");
-  setSubSlug("");
-}, [urlCategorySlug]);
+  React.useEffect(() => {
+    setCategorySlug(urlCategorySlug || "tous");
+    setSubSlug("");
+  }, [urlCategorySlug]);
   /** Sélections de filtres */
   const [selected, setSelected] = React.useState<Record<string, string>>({});
   const onSelect = (code: string, value: string) => {
@@ -402,10 +471,10 @@ React.useEffect(() => {
     return parentField === null || parentField === undefined;
   });
 
-const activeCategory = React.useMemo(() => {
-  if (categorySlug === "tous") return null;
-  return topCats.find((c: any) => c.slug === categorySlug) ?? null;
-}, [topCats, categorySlug]);
+  const activeCategory = React.useMemo(() => {
+    if (categorySlug === "tous") return null;
+    return topCats.find((c: any) => c.slug === categorySlug) ?? null;
+  }, [topCats, categorySlug]);
 
   React.useEffect(() => {
     const id = requestAnimationFrame(syncEdges);
@@ -504,6 +573,20 @@ const activeCategory = React.useMemo(() => {
     useProducts(productParams);
 
   const products = productPage?.results ?? [];
+
+  // Après le chargement des résultats, afficher le produit choisi sur l'accueil.
+  React.useEffect(() => {
+    if (!focusId || productsLoading) return;
+    if (!products.some((p: ApiProduct) => String(p.id) === focusId)) return;
+
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(`focus-product-${focusId}`)?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusId, productsLoading, productPage]);
   const totalPages = Math.max(
     1,
     Math.ceil((productPage?.count ?? 0) / PAGE_SIZE)
@@ -512,13 +595,13 @@ const activeCategory = React.useMemo(() => {
     setPage(Math.min(Math.max(1, n), totalPages));
 
   /* ==================== Helpers ==================== */
-  const firstImageUrl = (p: ApiProduct): string | undefined => {
-    if (Array.isArray(p.images) && p.images.length) {
-      const primary = p.images.find((im) => im.principale) ?? p.images[0];
-      return primary?.url || undefined;
-    }
-    return undefined;
-  };
+  // const firstImageUrl = (p: ApiProduct): string | undefined => {
+  //   if (Array.isArray(p.images) && p.images.length) {
+  //     const primary = p.images.find((im) => im.principale) ?? p.images[0];
+  //     return primary?.url || undefined;
+  //   }
+  //   return undefined;
+  // };
 
   /* ==================== Tiroirs mobile ==================== */
   const [mobileFiltersOpen, setMobileFiltersOpen] = React.useState(false);
@@ -541,25 +624,27 @@ const activeCategory = React.useMemo(() => {
 
   const showArrows = scrollable || catsLoading || cats.length > 0;
 
-  const orderAndTrack = async (prod: ApiProduct, img: string) => {
-    try {
-      await recordProductClick(prod.id);
-    } catch {
-      // on ignore pour ne pas casser l'UX
-    }
-    onOrder({
-      id: prod.id,
-      slug: prod.slug,
-      nom: prod.nom,
-     ref:
-  ((prod as any).ref ??
-    (prod as any).variantes?.[0]?.sku ??
-    prod.slug ??
-    ""
-  ).toUpperCase(),
-      image: img,
-    });
-  };
+
+const orderAndTrack = (prod: ApiProduct, img: string) => {
+  // Ouvrir immédiatement la commande, sans attendre l'enregistrement statistique du clic.
+  onOrder({
+    ...prod, // Transmettre toutes les données disponibles
+    id: prod.id,
+    slug: prod.slug,
+    nom: prod.nom,
+    ref: String(
+      (prod as any).ref ??
+      (prod as any).variantes?.[0]?.sku ??
+      prod.slug ??
+      ""
+    ).toUpperCase(),
+    image: img,
+  });
+
+  void recordProductClick(prod.id).catch((error) => {
+    console.error("Erreur suivi produit :", error);
+  });
+};
 
   return (
     <>
@@ -593,23 +678,23 @@ const activeCategory = React.useMemo(() => {
               </motion.h1>
 
               {activeCategory ? (
-  <div className="mt-3 max-w-3xl">
-    <h2 className="text-lg md:text-xl font-bold text-gray-900">
-      {activeCategory.nom}
-    </h2>
-    {activeCategory.description ? (
-      <p className="mt-2 text-sm md:text-base text-gray-600">
-        {activeCategory.description}
-      </p>
-    ) : null}
-  </div>
-) : (
-  <div className="mt-3 max-w-3xl">
-  <p className="text-sm md:text-base text-gray-600">
-  {t("products.seo.defaultDescription")}
-</p>
-  </div>
-)}
+                <div className="mt-3 max-w-3xl">
+                  <h2 className="text-lg md:text-xl font-bold text-gray-900">
+                    {activeCategory.nom}
+                  </h2>
+                  {activeCategory.description ? (
+                    <p className="mt-2 text-sm md:text-base text-gray-600">
+                      {activeCategory.description}
+                    </p>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="mt-3 max-w-3xl">
+                  <p className="text-sm md:text-base text-gray-600">
+                    {t("products.seo.defaultDescription")}
+                  </p>
+                </div>
+              )}
             </div>
 
             <motion.div
@@ -684,11 +769,11 @@ const activeCategory = React.useMemo(() => {
             <div className="flex gap-3 lg:gap-4">
               <button
                 type="button"
-   onClick={() => {
-  setCategorySlug("tous");
-  setSubSlug("");
-  navigate("/produits");
-}}
+                onClick={() => {
+                  setCategorySlug("tous");
+                  setSubSlug("");
+                  navigate("/produits");
+                }}
                 className={[
                   "shrink-0 rounded-md border font-medium px-4 lg:px-5 py-2",
                   categorySlug === "tous"
@@ -700,42 +785,41 @@ const activeCategory = React.useMemo(() => {
                 {t("tous")}
               </button>
 
-             {(catsLoading ? [] : topCats).map((c: any) => {
-  const active = categorySlug === c.slug;
-  return (
-    <button
-      key={c.slug}
-      type="button"
-      onClick={() => {
-        const slug = active ? "tous" : (c.slug as string) || "";
-        setCategorySlug(slug);
-        setSubSlug("");
+              {(catsLoading ? [] : topCats).map((c: any) => {
+                const active = categorySlug === c.slug;
+                return (
+                  <button
+                    key={c.slug}
+                    type="button"
+                    onClick={() => {
+                      const slug = active ? "tous" : (c.slug as string) || "";
+                      setCategorySlug(slug);
+                      setSubSlug("");
 
-        if (slug === "tous") {
-          navigate("/produits");
-        } else {
-          navigate(`/produits/${slug}`);
-        }
-      }}
-      className={[
-        "shrink-0 rounded-md border font-medium whitespace-nowrap px-4 lg:px-5 py-2",
-        active
-          ? `${ACCENT} ${ACCENT_HOVER}`
-          : "bg-white text-gray-700 border-gray-200 hover:border-[#00A8E8]",
-      ].join(" ")}
-      title={c.nom}
-    >
-      {c.nom}
-    </button>
-  );
-})}
+                      if (slug === "tous") {
+                        navigate("/produits");
+                      } else {
+                        navigate(`/produits/${slug}`);
+                      }
+                    }}
+                    className={[
+                      "shrink-0 rounded-md border font-medium whitespace-nowrap px-4 lg:px-5 py-2",
+                      active
+                        ? `${ACCENT} ${ACCENT_HOVER}`
+                        : "bg-white text-gray-700 border-gray-200 hover:border-[#00A8E8]",
+                    ].join(" ")}
+                    title={c.nom}
+                  >
+                    {c.nom}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div
-            className={`shrink-0 flex items-center gap-2 ${
-              showArrows ? "" : "opacity-0 pointer-events-none"
-            }`}
+            className={`shrink-0 flex items-center gap-2 ${showArrows ? "" : "opacity-0 pointer-events-none"
+              }`}
           >
             <button
               type="button"
@@ -745,11 +829,10 @@ const activeCategory = React.useMemo(() => {
               }}
               aria-label="Précédent"
               disabled={atStart}
-              className={`inline-flex h-10 w-10 items-center justify-center rounded-full border bg-white text-gray-700 ${
-                !atStart
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-full border bg-white text-gray-700 ${!atStart
                   ? "border-gray-200 hover:border-[#00A8E8]"
                   : "border-gray-100 opacity-40 cursor-not-allowed"
-              }`}
+                }`}
             >
               <FiChevronLeft className="h-5 w-5" />
             </button>
@@ -761,11 +844,10 @@ const activeCategory = React.useMemo(() => {
               }}
               aria-label="Suivant"
               disabled={atEnd}
-              className={`inline-flex h-10 w-10 items-center justify-center rounded-full border bg-white text-gray-700 ${
-                !atEnd
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-full border bg-white text-gray-700 ${!atEnd
                   ? "border-gray-200 hover:border-[#00A8E8]"
                   : "border-gray-100 opacity-40 cursor-not-allowed"
-              }`}
+                }`}
             >
               <FiChevronRight className="h-5 w-5" />
             </button>
@@ -851,30 +933,41 @@ const activeCategory = React.useMemo(() => {
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
                     {products.map((p) => {
-                      const raw = firstImageUrl(p) || "";
-                      const img = raw ? media(raw) : FALLBACK_IMG;
+                      const productImages =
+                        Array.isArray(p.images) && p.images.length > 0
+                          ? p.images.map((im) => media(im.url)).filter(Boolean)
+                          : [FALLBACK_IMG];
+
+                      const img = productImages[0];
                       return (
-                   <ProductCard
-  key={p.id}
-  slug={p.slug}
-  categorySlug={categorySlug}
-  name={p.nom}
-  price={
-    p?.prix_from != null
-      ? Number(p.prix_from as any)
-      : null
-  }
-  oldPrice={
-    p?.promo_now && p?.old_price_from != null
-      ? Number(p.old_price_from as any)
-      : null
-  }
-  img={img}
-  desc={p.description_courte}
-  promoNow={p.promo_now}
-  promoFin={p.promo_fin ?? null}
-  onOrder={() => orderAndTrack(p, img)}
-/>
+                        <div
+                          key={p.id}
+                          id={`focus-product-${p.id}`}
+                          className={`scroll-mt-32 rounded-2xl transition-shadow duration-300 ${
+                            focusId === String(p.id)
+                              ? "ring-2 ring-[#00A8E8] ring-offset-4"
+                              : ""
+                          }`}
+                        >
+                          <ProductCard
+                            name={p.nom}
+                            price={
+                              p?.prix_from != null
+                                ? Number(p.prix_from as any)
+                                : null
+                            }
+                            oldPrice={
+                              p?.promo_now && p?.old_price_from != null
+                                ? Number(p.old_price_from as any)
+                                : null
+                            }
+                            images={productImages}
+                            desc={p.description_courte}
+                            promoNow={p.promo_now}
+                            promoFin={p.promo_fin ?? null}
+                            onOrder={() => orderAndTrack(p, img)}
+                          />
+                        </div>
                       );
                     })}
                   </div>
@@ -895,11 +988,10 @@ const activeCategory = React.useMemo(() => {
                           <button
                             key={n}
                             onClick={() => goto(n)}
-                            className={`inline-flex h-9 w-9 items-center justify-center rounded-full border text-sm ${
-                              n === page
+                            className={`inline-flex h-9 w-9 items-center justify-center rounded-full border text-sm ${n === page
                                 ? `${ACCENT} ${ACCENT_HOVER}`
                                 : "bg-white text-gray-700 border-gray-200 hover:border-[#00A8E8]"
-                            }`}
+                              }`}
                           >
                             {n}
                           </button>
@@ -946,17 +1038,16 @@ const activeCategory = React.useMemo(() => {
               <div className="grid grid-cols-1 gap-2">
                 <button
                   type="button"
-                 onClick={() => {
-  setCategorySlug("tous");
-  setSubSlug("");
-  navigate("/produits");
-  setMobileCatsOpen(false);
-}}
-                  className={`rounded-xl border px-4 py-2 text-sm font-medium text-left ${
-                    categorySlug === "tous"
+                  onClick={() => {
+                    setCategorySlug("tous");
+                    setSubSlug("");
+                    navigate("/produits");
+                    setMobileCatsOpen(false);
+                  }}
+                  className={`rounded-xl border px-4 py-2 text-sm font-medium text-left ${categorySlug === "tous"
                       ? `${ACCENT} ${ACCENT_HOVER}`
                       : "bg-white text-gray-700 border-gray-200 hover:border-[#00A8E8]"
-                  }`}
+                    }`}
                 >
                   Tous
                 </button>
@@ -968,17 +1059,16 @@ const activeCategory = React.useMemo(() => {
                       key={c.slug}
                       type="button"
                       onClick={() => {
-  const slug = active ? "tous" : (c.slug as string) || "";
-  setCategorySlug(slug);
-  setSubSlug("");
-  navigate(`/produits/${slug}`);
+                        const slug = active ? "tous" : (c.slug as string) || "";
+                        setCategorySlug(slug);
+                        setSubSlug("");
+                        navigate(`/produits/${slug}`);
                         setMobileCatsOpen(false);
                       }}
-                      className={`rounded-xl border px-4 py-2 text-sm font-medium text-left ${
-                        active
+                      className={`rounded-xl border px-4 py-2 text-sm font-medium text-left ${active
                           ? `${ACCENT} ${ACCENT_HOVER}`
                           : "bg-white text-gray-700 border-gray-200 hover:border-[#00A8E8]"
-                      }`}
+                        }`}
                     >
                       {c.nom}
                     </button>

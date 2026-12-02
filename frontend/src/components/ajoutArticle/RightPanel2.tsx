@@ -1,6 +1,6 @@
 import React from "react";
-import { useLatestArticles } from "../hooks/useFetchQuery";
-import type { ApiArticle } from "../hooks/useFetchQuery";
+import { useLatestArticles } from "../../hooks/useFetchQuery";
+import type { ApiArticle } from "../../hooks/useFetchQuery";
 import { Link } from "react-router-dom";
 
 const FALLBACK = "/Dispositivos.webp";

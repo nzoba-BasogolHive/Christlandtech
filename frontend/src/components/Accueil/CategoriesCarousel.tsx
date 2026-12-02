@@ -3,13 +3,14 @@ import { useKeenSlider } from "keen-slider/react";
 import "keen-slider/keen-slider.min.css";
 import { motion, useInView } from "framer-motion";
 import { FaArrowLeft, FaArrowRight } from "react-icons/fa";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   useTopCategories1,
   type ApiCategory,
   media,
-} from "../hooks/useFetchQuery";
-import GlobalLoader from "./GlobalLoader";
+} from "../../hooks/useFetchQuery";
+import GlobalLoader from "../GlobalLoader";
 
 const FALLBACK_SVG =
   "data:image/svg+xml;utf8," +
@@ -49,6 +50,7 @@ const CategoriesCarousel: React.FC = () => {
 
   const [currentSlide, setCurrentSlide] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const [maxSlide, setMaxSlide] = useState(0);
 
   const [sliderRef, instanceRef] = useKeenSlider<HTMLDivElement>({
     loop: false,
@@ -61,38 +63,47 @@ const CategoriesCarousel: React.FC = () => {
     },
     created(slider) {
       setLoaded(true);
-      setCurrentSlide(slider.track.details.rel);
+      setCurrentSlide(slider.track.details?.rel ?? 0);
+      setMaxSlide(slider.track.details?.maxIdx ?? 0);
+    },
+    updated(slider) {
+      setCurrentSlide(slider.track.details?.rel ?? 0);
+      setMaxSlide(slider.track.details?.maxIdx ?? 0);
     },
     slideChanged(slider) {
-      setCurrentSlide(slider.track.details.rel);
+      setCurrentSlide(slider.track.details?.rel ?? 0);
+      setMaxSlide(slider.track.details?.maxIdx ?? 0);
     },
   });
 
-  const sectionRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!loading && items.length > 0) instanceRef.current?.update();
+  }, [loading, items.length, instanceRef]);
+
+  const sectionRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(sectionRef, { once: true, margin: "-80px" });
 
   const cardVariants = {
-    hidden: { opacity: 0, y: 30 },
+    hidden: { opacity: 0, y: 12 },
     visible: (i: number) => ({
       opacity: 1,
       y: 0,
-      transition: { delay: i * 0.12, duration: 0.45 },
+      transition: { delay: Math.min(i, 5) * 0.08, duration: 0.45 },
     }),
   };
 
   const canPrev = loaded ? currentSlide > 0 : false;
   const canNext = loaded
-    ? currentSlide < (instanceRef.current?.track.details?.maxIdx ?? 0)
+    ? currentSlide < maxSlide
     : false;
 
   return (
     <section
       className="bg-white py-8"
-      ref={sectionRef}
       aria-labelledby="categories-carousel-title"
       role="region"
     >
-      <div className="mx-auto w-full max-w-screen-2xl px-4 sm:px-6 lg:px-10">
+      <div ref={sectionRef} className="mx-auto w-full max-w-screen-2xl px-4 sm:px-6 lg:px-10">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -102,18 +113,19 @@ const CategoriesCarousel: React.FC = () => {
         >
           <h2
             id="categories-carousel-title"
-            className="text-lg sm:text-xl md:text-2xl font-semibold"
+            className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-gray-900"
           >
             {t("categorie")}
           </h2>
 
           <div className="flex gap-2">
             <button
+              type="button"
               onClick={() => instanceRef.current?.prev()}
               disabled={!canPrev}
               className={[
-                "p-2 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E8]",
-                canPrev ? "hover:bg-gray-200" : "opacity-40 cursor-not-allowed",
+                "flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E8]",
+                canPrev ? "hover:bg-[#00A8E8] hover:text-white hover:border-[#00A8E8]" : "opacity-40 cursor-not-allowed",
               ].join(" ")}
               aria-label="Afficher les catégories précédentes"
             >
@@ -121,11 +133,12 @@ const CategoriesCarousel: React.FC = () => {
             </button>
 
             <button
+              type="button"
               onClick={() => instanceRef.current?.next()}
               disabled={!canNext}
               className={[
-                "p-2 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E8]",
-                canNext ? "hover:bg-gray-200" : "opacity-40 cursor-not-allowed",
+                "flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E8]",
+                canNext ? "hover:bg-[#00A8E8] hover:text-white hover:border-[#00A8E8]" : "opacity-40 cursor-not-allowed",
               ].join(" ")}
               aria-label="Afficher les catégories suivantes"
             >
@@ -147,14 +160,11 @@ const CategoriesCarousel: React.FC = () => {
         )}
 
         {!loading && items.length > 0 && (
-          // ✅ IMPORTANT: on ajoute de l’espace vertical pour éviter la coupe
           <div className="pb-10 pt-4">
-            {/* ✅ IMPORTANT: wrapper overflow-visible pour laisser respirer le hover */}
-            <div className="overflow-visible">
+            <div className="relative min-w-0">
               <div
                 ref={sliderRef}
-                // ✅ IMPORTANT: overflow-visible ici aussi
-                className="keen-slider overflow-visible"
+                className="keen-slider !overflow-hidden"
                 aria-live="polite"
                 aria-roledescription="carrousel de catégories"
               >
@@ -168,8 +178,7 @@ const CategoriesCarousel: React.FC = () => {
                   return (
                     <div
                       key={cat.id}
-                      // ✅ IMPORTANT: overflow-visible sur chaque slide
-                      className="keen-slider__slide px-2 sm:px-3 overflow-y-visible"
+                      className="keen-slider__slide !overflow-visible px-3 pt-6 pb-8"
                       role="group"
                       aria-label={`${cat.nom}`}
                     >
@@ -178,111 +187,37 @@ const CategoriesCarousel: React.FC = () => {
                         variants={cardVariants}
                         initial="hidden"
                         animate={isInView ? "visible" : "hidden"}
-                        whileHover={{ y: -6 }}
+                        whileHover={{ y: -5 }}
                         whileTap={{ scale: 0.98 }}
-                        transition={{
-                          type: "spring",
-                          stiffness: 260,
-                          damping: 18,
-                        }}
-                        className="
-                          group relative flex flex-col items-center rounded-2xl
-                          bg-white/80 backdrop-blur
-                          p-4 sm:p-5 min-h-[230px]
-                          border border-gray-200/70
-                          shadow-[0_8px_22px_rgba(0,0,0,0.06)]
-                          hover:shadow-[0_16px_40px_rgba(0,0,0,0.12)]
-                          focus-within:ring-2 focus-within:ring-[#00A8E8]/70
-                          overflow-hidden
-                        "
+                        className="h-full"
                       >
-                        {/* halo bleu */}
-                        <div
-                          className="
-                            pointer-events-none absolute -inset-24 opacity-0 group-hover:opacity-100
-                            transition-opacity duration-300
-                            bg-[radial-gradient(circle_at_50%_30%,rgba(0,168,232,0.22),transparent_60%)]
-                          "
-                        />
-
-                        {/* shine */}
-                        <div
-                          className="
-                            pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100
-                            transition-[opacity,transform]
-                            bg-[linear-gradient(115deg,transparent_0%,rgba(255,255,255,0.45)_40%,transparent_70%)]
-                            translate-x-[-30%] group-hover:translate-x-[30%]
-                          "
-                          style={{
-                            transitionDuration: "300ms, 700ms",
-                            transitionTimingFunction: "ease, ease",
-                          }}
-                        />
-
-                        {/* Image */}
-                        <div
-                          className="
-                            relative aspect-square w-24 md:w-28 lg:w-32
-                            overflow-hidden rounded-xl
-                            ring-1 ring-gray-200
-                            group-hover:ring-[#00A8E8]/40
-                            transition
-                            bg-gray-50
-                          "
-                        >
-                          <motion.img
+                      <Link
+                        to={`/produits/${encodeURIComponent(String(cat.slug ?? ""))}`}
+                        className="group relative flex h-full min-h-[230px] w-full min-w-0 flex-col items-center justify-center gap-4 rounded-2xl border border-gray-200 bg-white px-3 py-5 text-center shadow-sm transition-[border-color,box-shadow,background-color] duration-300 hover:border-[#00A8E8] hover:bg-sky-50/40 hover:shadow-[0_8px_14px_rgba(0,95,130,0.10)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E8] sm:min-h-[250px] sm:px-4"
+                      >
+                        <div className="relative aspect-square w-full max-w-[120px] shrink-0 overflow-hidden rounded-xl border border-gray-100 bg-gray-50 sm:max-w-[135px] lg:max-w-[152px]">
+                          <img
                             src={imgSrc}
                             alt={cat.nom}
-                            className="
-                              absolute inset-0 h-full w-full object-cover
-                              transition-transform duration-500
-                              group-hover:scale-[1.10]
-                            "
-                            initial={{ scale: 0.94, opacity: 0 }}
-                            animate={
-                              isInView ? { scale: 1, opacity: 1 } : undefined
-                            }
-                            transition={{
-                              duration: 0.45,
-                              delay: i * 0.06,
-                            }}
+                            className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
                             loading={shouldEagerLoad ? "eager" : "lazy"}
-                            fetchPriority={shouldEagerLoad ? "high" : "auto"}
                             width={300}
                             height={300}
                             decoding="async"
                             onError={(e) => {
-                              const img = e.currentTarget as HTMLImageElement;
-                              if (img.src !== FALLBACK_SVG) img.src = FALLBACK_SVG;
+                              if (e.currentTarget.getAttribute("src") !== FALLBACK_SVG) {
+                                e.currentTarget.src = FALLBACK_SVG;
+                              }
                             }}
                           />
-
-                          {/* overlay */}
-                          <div
-                            className="
-                              absolute inset-0 bg-black/0 group-hover:bg-black/10
-                              transition-colors duration-300
-                            "
-                          />
                         </div>
-
-                        {/* Titre */}
-                        <div className="mt-3 w-full flex items-center justify-center min-h-[48px]">
-                          <p
-                            className="
-                              max-w-[11rem] mx-auto text-center
-                              text-[13px] sm:text-sm md:text-base
-                              leading-snug font-semibold
-                              text-gray-900
-                              group-hover:text-[#00A8E8]
-                              transition-colors
-                              break-words
-                            "
-                            title={cat.nom}
-                          >
+                        <div className="flex min-h-[48px] w-full min-w-0 items-center justify-center">
+                          <p title={cat.nom} className="max-w-[13rem] break-words text-center text-sm font-semibold leading-snug text-gray-900 transition-colors duration-300 group-hover:text-[#008db9] lg:text-base">
                             {cat.nom}
                           </p>
                         </div>
+                        <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-1/2 h-[3px] w-0 -translate-x-1/2 rounded-t-full bg-[#00A8E8] opacity-0 transition-all duration-300 group-hover:w-12 group-hover:opacity-100" />
+                      </Link>
                       </motion.div>
                     </div>
                   );

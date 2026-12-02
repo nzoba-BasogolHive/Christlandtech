@@ -9,9 +9,9 @@ import {
   uploadProductImage,
   getDashboardProduct,
   updateDashboardProductDeep,
-} from "../hooks/useFetchQuery";
-import ComboCreate, { type ComboOption } from "./ComboCreate";
-import DateTimePicker from "./DateTimePicker";
+} from "../../hooks/useFetchQuery";
+import ComboCreate, { type ComboOption } from "../ComboCreate";
+import DateTimePicker from "../DateTimePicker";
 import { useQueryClient } from "@tanstack/react-query";
 
 /* ---------------- Types locaux ---------------- */
@@ -307,40 +307,78 @@ const ProductEditForm: React.FC = () => {
   // };
 
 
-const onSelectFile = async (_idx: number, file: File | null) => {
-  if (!file) return;
+const updateImage = (idx: number, patch: Partial<ImgRow>) =>
+  setImages((arr) => arr.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
 
-  setImages([{
-    url: images[0]?.url ?? "",
-    alt_text: images[0]?.alt_text ?? "",
-    position: 1,
-    principale: true,
-    _localFile: file,
-    _uploading: true,
-    _error: null,
-  }]);
-
-  try {
-    const { url } = await uploadProductImage(file);
-    setImages([{
-      url,
-      alt_text: images[0]?.alt_text ?? "",
-      position: 1,
-      principale: true,
+const addImage = () =>
+  setImages((arr) => [
+    ...arr,
+    {
+      url: "",
+      alt_text: "",
+      position: arr.length + 1,
+      principale: false,
       _localFile: null,
       _uploading: false,
       _error: null,
-    }]);
-  } catch (e:any) {
-    setImages([{
-      url: images[0]?.url ?? "",
-      alt_text: images[0]?.alt_text ?? "",
-      position: 1,
-      principale: true,
+    },
+  ]);
+
+const removeImage = (idx: number) =>
+  setImages((arr) => {
+    if (arr.length <= 1) return arr;
+
+    const next = arr.filter((_, i) => i !== idx);
+
+    if (!next.some((img) => img.principale)) {
+      return next.map((img, i) => ({
+        ...img,
+        principale: i === 0,
+      }));
+    }
+
+    return next;
+  });
+
+const setPrincipale = (idx: number) =>
+  setImages((arr) =>
+    arr.map((img, i) => ({
+      ...img,
+      principale: i === idx,
+    }))
+  );
+
+const onSelectFile = async (idx: number, file: File | null) => {
+  if (!file) {
+    updateImage(idx, { _localFile: null, _error: null });
+    return;
+  }
+
+  updateImage(idx, {
+    _localFile: file,
+    _uploading: true,
+    _error: null,
+  });
+
+  try {
+    const { url } = await uploadProductImage(file);
+
+    updateImage(idx, {
+      url,
       _localFile: null,
       _uploading: false,
+      _error: null,
+    });
+  } catch (e: any) {
+    updateImage(idx, {
+      _uploading: false,
       _error: e?.message || "Upload échoué",
-    }]);
+    });
+
+    setToast({
+      kind: "error",
+      msg: e?.message || "Échec de l’upload de l’image.",
+    });
   }
 };
 
@@ -507,29 +545,46 @@ setVariants(
           couleur_libre: "",
         }));
 
-        setImages(
-          Array.isArray(prod?.images) && prod.images.length
-            ? prod.images.map((im: any, i: number) => ({
-                url: im.url,
-                alt_text: im.alt_text ?? "",
-                position: im.position ?? i + 1,
-                principale: !!im.principale || i === 0,
-                _localFile: null,
-                _uploading: false,
-                _error: null,
-              }))
-            : [
-                {
-                  url: "",
-                  alt_text: "",
-                  position: 1,
-                  principale: true,
-                  _localFile: null,
-                  _uploading: false,
-                  _error: null,
-                },
-              ]
-        );
+const rawImages = Array.isArray(prod?.images)
+  ? prod.images
+  : [];
+
+const sortedImages = [...rawImages].sort(
+  (a, b) =>
+    (a.position ?? Number.MAX_SAFE_INTEGER) -
+    (b.position ?? Number.MAX_SAFE_INTEGER)
+);
+
+const primaryIndex = sortedImages.findIndex(
+  (img) => img.principale === true
+);
+
+setImages(
+  sortedImages.length
+    ? sortedImages.map((im, index) => ({
+        url: im.url,
+        alt_text: im.alt_text ?? "",
+        position: im.position ?? index + 1,
+
+        principale:
+          index === (primaryIndex >= 0 ? primaryIndex : 0),
+
+        _localFile: null,
+        _uploading: false,
+        _error: null,
+      }))
+    : [
+        {
+          url: "",
+          alt_text: "",
+          position: 1,
+          principale: true,
+          _localFile: null,
+          _uploading: false,
+          _error: null,
+        },
+      ]
+);
 
         const toMap = (arr: any[]) => {
           const m: Record<string, any> = {};
@@ -677,14 +732,23 @@ setVariants(
     //         : Number(i.position),
     //     principale: !!i.principale,
     //   }));
-const validImages = images.filter((i) => (i.url || "").trim() !== "");
-const imagesPayload = validImages.map((i, index) => ({
-  url: i.url.trim(),
-  alt_text: (i.alt_text || "").trim(),
-  position: index + 1,
-  principale: index === 0, // ✅ toujours la première en principale (mode 1 image)
-}));
+const validImages = images.filter(
+  (i) => (i.url || "").trim() !== ""
+);
 
+const imagesPayload = validImages.map((img, index) => ({
+  url: img.url.trim(),
+  alt_text: (img.alt_text || "").trim(),
+
+  position:
+    img.position != null &&
+    Number.isInteger(Number(img.position)) &&
+    Number(img.position) > 0
+      ? Number(img.position)
+      : index + 1,
+
+  principale: Boolean(img.principale),
+}));
 
 
     const toAttrArray = (map: Record<string, any>) =>
@@ -1217,7 +1281,7 @@ const mergeCapaciteAttr = (existing: any[] | undefined, capacite: any) => {
                 </div>
 
                 {/* Alt text */}
-                {/* <div className="col-span-1 md:col-span-3">
+                <div className="col-span-1 md:col-span-3">
                   <label
                     htmlFor={`image_alt_${idx}`}
                     className="sr-only"
@@ -1234,10 +1298,10 @@ const mergeCapaciteAttr = (existing: any[] | undefined, capacite: any) => {
                     }
                     className="border rounded-lg p-2 bg-gray-100 w-full outline-[#00A9DC]"
                   />
-                </div> */}
+                </div>
 
                 {/* Position */}
-                {/* <div className="col-span-1 md:col-span-2">
+                <div className="col-span-1 md:col-span-2">
                   <label
                     htmlFor={`image_position_${idx}`}
                     className="sr-only"
@@ -1257,10 +1321,10 @@ const mergeCapaciteAttr = (existing: any[] | undefined, capacite: any) => {
                     }
                     className="border rounded-lg p-2 bg-gray-100 w-full outline-[#00A9DC]"
                   />
-                </div> */}
+                </div>
 
                 {/* Radio principale */}
-                {/* <div className="col-span-1 md:col-span-1 flex items-center">
+                <div className="col-span-1 md:col-span-1 flex items-center">
                   <fieldset>
                     <legend className="sr-only">
                       Image principale
@@ -1279,10 +1343,10 @@ const mergeCapaciteAttr = (existing: any[] | undefined, capacite: any) => {
                       </span>
                     </label>
                   </fieldset>
-                </div> */}
+                </div>
 
                 {/* Bouton supprimer */}
-                {/* <div className="col-span-1 md:col-span-1 flex justify-end">
+                <div className="col-span-1 md:col-span-1 flex justify-end">
                   <button
                     type="button"
                     onClick={() => removeImage(idx)}
@@ -1297,7 +1361,7 @@ const mergeCapaciteAttr = (existing: any[] | undefined, capacite: any) => {
                   >
                     -
                   </button>
-                </div> */}
+                </div>
 
                 {/* Aperçu + messages */}
                 <div className="col-span-1 md:col-span-12 text-sm">
@@ -1328,7 +1392,7 @@ const mergeCapaciteAttr = (existing: any[] | undefined, capacite: any) => {
               </div>
             ))}
           </div>
-          {/* <div className="mt-3">
+          <div className="mt-3">
             <button
               type="button"
               onClick={addImage}
@@ -1336,7 +1400,7 @@ const mergeCapaciteAttr = (existing: any[] | undefined, capacite: any) => {
             >
               + Ajouter une image
             </button>
-          </div> */}
+          </div>
         </div>
 
         {/* ===== Variante (principale) ===== */}

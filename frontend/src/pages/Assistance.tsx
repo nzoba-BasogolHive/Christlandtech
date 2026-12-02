@@ -1,12 +1,9 @@
 
 import React from "react";
-import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-import ScrollToTopButton from "../components/ScrollToTopButton";
-
-import AssistanceHero from "../components/AssistanceHero";
-import PostsSection from "../components/PostsSection";
-import ContactSection from "../components/ContactSection";
+import AssistanceHero from "../components/Assistance/AssistanceHero";
+import PostsSection from "../components/Assistance/PostsSection";
+import ContactSection from "../components/Accueil/ContactSection";
 
 
 const Assistance: React.FC = () => {
@@ -14,14 +11,10 @@ const Assistance: React.FC = () => {
 
   return (
     <div>
-      <Navbar />
-
       <AssistanceHero />
       <PostsSection />
       <ContactSection id="contact" />
-
       <Footer />
-      <ScrollToTopButton />
     </div>
   );
 };

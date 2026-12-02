@@ -6,7 +6,7 @@ import {
   updateDashboardArticle,
   uploadProductImage,
   type ApiArticle,
-} from "../hooks/useFetchQuery";
+} from "../../hooks/useFetchQuery";
 
 /* ---------- Toast réutilisable ---------- */
 const Toast: React.FC<{

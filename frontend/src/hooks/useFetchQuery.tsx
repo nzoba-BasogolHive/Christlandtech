@@ -1220,20 +1220,60 @@ export type LoginResponse = {
 };
 
 // useFetchQuery.tsx
-export async function loginRequest(email: string, password: string): Promise<LoginResponse> {
-  const res = await fetch(api("/api/dashboard/auth/login/"), {
+export async function loginRequest(
+  email: string,
+  password: string
+): Promise<LoginResponse> {
+
+  const url = api("/api/dashboard/auth/login/");
+
+  // console.info("Diagnostic connexion :", {
+  //   url,
+  //   email: email.trim(),
+  //   passwordLength: password.length,
+  // });
+
+  const res = await fetch(url, {
     method: "POST",
-    headers: { "Accept": "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      email: email.trim(),
+      password,
+    }),
   });
+
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(body?.detail || `HTTP ${res.status}`);
 
-  // 🔧 Le backend renvoie { token, user }
-  const access = body.access || body.token;          // <= récupère le token
-  const refresh = body.refresh || body.refresh_token || null;
+  console.info("Statut HTTP :", res.status);
 
-  return { access, refresh, user: body.user } as LoginResponse;
+  if (!res.ok) {
+    console.error("Erreur authentification :", {
+      status: res.status,
+      detail: body?.detail,
+    });
+
+    throw new Error(
+      body?.detail ||
+      body?.error ||
+      `Erreur de connexion (HTTP ${res.status})`
+    );
+  }
+
+  const access = body?.access || body?.token;
+  const refresh = body?.refresh || body?.refresh_token || null;
+
+  if (!access || !body?.user) {
+    throw new Error("Réponse d'authentification incomplète.");
+  }
+
+  return {
+    access,
+    refresh,
+    user: body.user,
+  } as LoginResponse;
 }
 
 
@@ -1349,4 +1389,382 @@ export function useDashboardCategories(params: DashboardListParams = {}) {
           : ((raw ?? []) as ApiCategory[]),
     }
   );
+}
+
+/* =========================================================
+   CARACTÉRISTIQUES TECHNIQUES — DASHBOARD
+========================================================= */
+
+export type SpecificationType =
+  | "text"
+  | "int"
+  | "dec"
+  | "bool"
+  | "choice";
+
+export type SpecificationNiveau = "produit" | "variante";
+
+export interface SpecificationOption {
+  id: number;
+  valeur: string;
+  slug: string;
+}
+
+export interface SpecificationLiaison {
+  categorie_id: number;
+  categorie_nom: string;
+  parent_id: number | null;
+  niveau: SpecificationNiveau | null;
+  obligatoire: boolean;
+  ordre: number;
+}
+
+export interface DashboardSpecification {
+  id: number;
+  code: string;
+  libelle: string;
+  type: SpecificationType;
+  unite: string;
+  ordre: number;
+  actif: boolean;
+
+  utilisations: {
+    produits: number;
+    variantes: number;
+  };
+
+  valeurs: SpecificationOption[];
+  liaisons: SpecificationLiaison[];
+}
+
+export interface SpecificationCategorie {
+  id: number;
+  nom: string;
+  slug: string;
+  parent_id: number | null;
+  sous_categories: SpecificationCategorie[];
+}
+
+export interface SpecificationPayload {
+  libelle?: string;
+  code?: string;
+  type?: SpecificationType;
+  unite?: string;
+  ordre?: number;
+  actif?: boolean;
+  associations?: SpecificationAssociationPayload[];
+  categorie_id?: number;
+  sous_categorie_ids?: number[];
+
+  niveau?: SpecificationNiveau;
+  obligatoire?: boolean;
+  ordre_liaison?: number;
+
+  valeurs?: string[];
+}
+
+export interface SpecificationsApplicables {
+  categorie_id: number;
+  sous_categorie_id: number | null;
+
+  attributes_product: ApiAttribute[];
+  attributes_variant: ApiAttribute[];
+}
+
+// Gestion centralisée des réponses et erreurs
+async function specificationResponse<T>(
+  response: Response
+): Promise<T> {
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  const body = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    let message =
+      body?.detail ||
+      body?.error ||
+      `Erreur HTTP ${response.status}`;
+
+    if (
+      body &&
+      typeof body === "object" &&
+      !body.detail &&
+      !body.error
+    ) {
+      message = Object.entries(body)
+        .map(([key, value]) => {
+          const text = Array.isArray(value)
+            ? value.join(", ")
+            : String(value);
+
+          return `${key}: ${text}`;
+        })
+        .join(" | ");
+    }
+
+    throw new Error(message);
+  }
+
+  return body as T;
+}
+
+// =========================================================
+// 1. LISTER LES CARACTÉRISTIQUES
+// =========================================================
+
+export async function getDashboardSpecifications(
+  params: {
+    actif?: "1" | "0" | "tous";
+    categorie_id?: number;
+    sous_categorie_id?: number;
+  } = {}
+): Promise<DashboardSpecification[]> {
+  const url =
+    api("/api/dashboard/specifications/") +
+    toQueryString(params);
+
+  const response = await authedFetch(url, {
+    method: "GET",
+  });
+
+  return specificationResponse<DashboardSpecification[]>(
+    response
+  );
+}
+
+// =========================================================
+// 2. RÉCUPÉRER UNE CARACTÉRISTIQUE
+// =========================================================
+
+export async function getDashboardSpecification(
+  id: number
+): Promise<DashboardSpecification> {
+  const response = await authedFetch(
+    api(`/api/dashboard/specifications/${id}/`),
+    { method: "GET" }
+  );
+
+  return specificationResponse<DashboardSpecification>(
+    response
+  );
+}
+
+// =========================================================
+// 3. CRÉER UNE CARACTÉRISTIQUE
+// =========================================================
+
+export async function createDashboardSpecification(
+  payload: SpecificationPayload
+): Promise<DashboardSpecification> {
+  const response = await authedFetch(
+    api("/api/dashboard/specifications/"),
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+
+  return specificationResponse<DashboardSpecification>(
+    response
+  );
+}
+
+// =========================================================
+// 4. MODIFIER UNE CARACTÉRISTIQUE
+// =========================================================
+
+export async function updateDashboardSpecification(
+  id: number,
+  payload: SpecificationPayload
+): Promise<DashboardSpecification> {
+  const response = await authedFetch(
+    api(`/api/dashboard/specifications/${id}/`),
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }
+  );
+
+  return specificationResponse<DashboardSpecification>(
+    response
+  );
+}
+
+// =========================================================
+// 5. DÉSACTIVER UNE CARACTÉRISTIQUE
+// =========================================================
+
+export async function deleteDashboardSpecification(
+  id: number
+): Promise<void> {
+  const response = await authedFetch(
+    api(`/api/dashboard/specifications/${id}/`),
+    { method: "DELETE" }
+  );
+
+  await specificationResponse(response);
+}
+
+// =========================================================
+// 6. RÉACTIVER UNE CARACTÉRISTIQUE
+// =========================================================
+
+export async function restoreDashboardSpecification(
+  id: number
+): Promise<DashboardSpecification> {
+  return updateDashboardSpecification(id, {
+    actif: true,
+  });
+}
+
+// =========================================================
+// 7. LISTER LES CATÉGORIES / SOUS-CATÉGORIES
+// =========================================================
+
+export async function getSpecificationCategories():
+Promise<SpecificationCategorie[]> {
+  const response = await authedFetch(
+    api("/api/dashboard/specifications/categories/"),
+    { method: "GET" }
+  );
+
+  return specificationResponse<SpecificationCategorie[]>(
+    response
+  );
+}
+
+// =========================================================
+// 8. CARACTÉRISTIQUES APPLICABLES
+// =========================================================
+
+export async function getSpecificationsApplicables(
+  categorie_id: number,
+  sous_categorie_id?: number
+): Promise<SpecificationsApplicables> {
+  const url =
+    api("/api/dashboard/specifications/applicables/") +
+    toQueryString({
+      categorie_id,
+      sous_categorie_id,
+    });
+
+  const response = await authedFetch(url, {
+    method: "GET",
+  });
+
+  return specificationResponse<SpecificationsApplicables>(
+    response
+  );
+}
+
+// =========================================================
+// 9. GÉRER LES ASSOCIATIONS
+// =========================================================
+
+// Pour associer une caractéristique à une catégorie
+// et à ses sous-catégories, on utilise PATCH.
+export async function updateSpecificationLiaisons(
+  id: number,
+  categorie_id: number,
+  sous_categorie_ids: number[],
+  niveau?: SpecificationNiveau,
+  obligatoire?: boolean
+): Promise<DashboardSpecification> {
+  return updateDashboardSpecification(id, {
+    categorie_id,
+    sous_categorie_ids,
+    ...(niveau ? { niveau } : {}),
+    ...(obligatoire !== undefined
+      ? { obligatoire }
+      : {}),
+  });
+}
+
+// Dissocier une caractéristique d'une catégorie
+export async function deleteSpecificationLiaison(
+  specificationId: number,
+  categorieId: number
+): Promise<void> {
+  const response = await authedFetch(
+    api(
+      `/api/dashboard/specifications/${specificationId}/liaisons/${categorieId}/`
+    ),
+    { method: "DELETE" }
+  );
+
+  await specificationResponse(response);
+}
+
+// =========================================================
+// 10. AJOUTER UNE OPTION À UN CHAMP CHOIX
+// =========================================================
+
+export async function createSpecificationOption(
+  specificationId: number,
+  valeur: string
+): Promise<SpecificationOption> {
+  const response = await authedFetch(
+    api(
+      `/api/dashboard/specifications/${specificationId}/options/`
+    ),
+    {
+      method: "POST",
+      body: JSON.stringify({ valeur }),
+    }
+  );
+
+  return specificationResponse<SpecificationOption>(
+    response
+  );
+}
+
+// =========================================================
+// 11. MODIFIER UNE OPTION
+// =========================================================
+
+export async function updateSpecificationOption(
+  specificationId: number,
+  optionId: number,
+  valeur: string
+): Promise<SpecificationOption> {
+  const response = await authedFetch(
+    api(
+      `/api/dashboard/specifications/${specificationId}/options/${optionId}/`
+    ),
+    {
+      method: "PATCH",
+      body: JSON.stringify({ valeur }),
+    }
+  );
+
+  return specificationResponse<SpecificationOption>(
+    response
+  );
+}
+
+// =========================================================
+// 12. SUPPRIMER UNE OPTION NON UTILISÉE
+// =========================================================
+
+export async function deleteSpecificationOption(
+  specificationId: number,
+  optionId: number
+): Promise<void> {
+  const response = await authedFetch(
+    api(
+      `/api/dashboard/specifications/${specificationId}/options/${optionId}/`
+    ),
+    { method: "DELETE" }
+  );
+
+  await specificationResponse(response);
+}
+export interface SpecificationAssociationPayload {
+  categorie_id: number;
+  sous_categorie_ids: number[];
+  niveau: SpecificationNiveau;
+  obligatoire: boolean;
+  ordre_liaison: number;
 }

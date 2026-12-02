@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Trash2, Plus, CheckCircle, ChevronRight, ChevronDown } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import React from "react";
+import SpecificationsManager from "./SpecificationsManager";
 
 import {
   getDashboardProducts,
@@ -16,7 +17,7 @@ import type { ApiProduct, ApiCategory, ApiArticle } from "../hooks/useFetchQuery
 type CategoryNode = ApiCategory & { children?: CategoryNode[] };
 
 // Types des onglets
-type TabType = "produits" | "articles" | "categories";
+type TabType = "produits" | "articles" | "categories" | "specifications";
 
 // Onglet initial en fonction de ?tab=...
 // const params = new URLSearchParams(window.location.search);
@@ -55,6 +56,7 @@ const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
     const tab = sp.get("tab");
     if (tab === "articles") return "articles";
     if (tab === "categories") return "categories";
+    if (tab === "specifications") return "specifications";
     return "produits";
   };
 
@@ -261,19 +263,6 @@ useEffect(() => {
 
 
 
-  // Sync onglet avec URL
-  useEffect(() => {
-    const sp = new URLSearchParams(location.search);
-    const tab = sp.get("tab");
-
-    if (tab === "articles") {
-      setActiveTab("articles");
-    } else if (tab === "categories") {
-      setActiveTab("categories");
-    } else {
-      setActiveTab("produits");
-    }
-  }, [location.search]);
 
   // Mode NORMAL (sans q)
 useEffect(() => {
@@ -297,7 +286,7 @@ useEffect(() => {
 
   // ✅ Si on est sur l’onglet catégories, on ne fait PAS la recherche produits/articles
   // et surtout on ne force PAS activeTab = "produits"
-  if (tab === "categories") return;
+  if (tab === "categories" || tab === "specifications") return;
 
   if (!searchMode) return;
 
@@ -406,7 +395,7 @@ useEffect(() => {
       }
 
       // ------ CATEGORIES ------
-      else {
+      else if (activeTab === "categories") {
         await deleteDashboardCategory(confirmId);
         setCategories((prev) => removeCategoryFromTree(prev, confirmId));
         setSuccessMsg("Catégorie supprimée avec succès !");
@@ -491,6 +480,16 @@ useEffect(() => {
           }`}
         >
           Toutes les Catégories
+        </button>
+        <button
+          onClick={() => goToTab("specifications")}
+          className={`${tabBaseCls} ${
+            activeTab === "specifications"
+              ? "text-[#00A9DC] border-b-2 border-[#00A9DC]"
+              : "text-gray-500 hover:text-[#00A9DC]"
+          }`}
+        >
+          Caractéristiques
         </button>
       </div>
 
@@ -578,10 +577,12 @@ useEffect(() => {
         </div>
       )}
 
-      {loading && <div className="text-center py-6">Chargement...</div>}
-      {error && <div className="text-red-500 text-center py-6">{error}</div>}
+      {activeTab !== "specifications" && loading && <div className="text-center py-6">Chargement...</div>}
+      {activeTab !== "specifications" && error && <div className="text-red-500 text-center py-6">{error}</div>}
 
-      {!loading && !error && (
+      {activeTab === "specifications" && <SpecificationsManager />}
+
+      {activeTab !== "specifications" && !loading && !error && (
         <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
           <table className="min-w-[520px] w-full text-xs md:text-sm text-left border-collapse">
             <thead className="text-gray-500 border-b">
@@ -846,7 +847,7 @@ useEffect(() => {
       )}
 
       {/* Pagination (pas pour catégories) */}
-      {count > 0 && activeTab !== "categories" && (
+      {count > 0 && activeTab !== "categories" && activeTab !== "specifications" && (
         <div className="flex justify-center mt-4">
           <div className="flex gap-2 flex-wrap">
             {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (

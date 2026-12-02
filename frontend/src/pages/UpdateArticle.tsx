@@ -1,9 +1,9 @@
 import React from "react";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
-import Banner from "../components/Banner";
-import ProductArticle from "../components/ProductArticle"; // 👈 le formulaire d’article
-import RightPanel2 from "../components/RightPanel2";
+import Sidebar from "../components/ajoutproduit/Sidebar";
+import Header from "../components/ajoutproduit/Header";
+import Banner from "../components/ajoutproduit/Banner";
+import ProductArticle from "../components/ajoutArticle/ProductArticle"; // 👈 le formulaire d’article
+import RightPanel2 from "../components/ajoutArticle/RightPanel2";
 
 const UpdateArticle: React.FC = () => {
   return (

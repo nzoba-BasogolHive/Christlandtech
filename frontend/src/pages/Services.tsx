@@ -1,13 +1,10 @@
 
 import React from "react";
-import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-import ScrollToTopButton from "../components/ScrollToTopButton";
-
-import ServiceIntro from "../components/ServiceIntro";
-import ServicesBloc from "../components/ServicesBloc";
-import ServicesExtra from "../components/ServicesExtra";
-import ContactSection from "../components/ContactSection";
+import ServiceIntro from "../components/Services/ServiceIntro";
+import ServicesBloc from "../components/Services/ServicesBloc";
+import ServicesExtra from "../components/Services/ServicesExtra";
+import ContactSection from "../components/Accueil/ContactSection";
 
 
 const Services: React.FC = () => {
@@ -17,15 +14,11 @@ const Services: React.FC = () => {
 
   return (
     <div>
-      <Navbar />
-
       <ServiceIntro />
       <ServicesBloc />
       <ServicesExtra />
       <ContactSection id="contact" />
-
       <Footer />
-      <ScrollToTopButton />
     </div>
   );
 };

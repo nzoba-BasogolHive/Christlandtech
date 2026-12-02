@@ -3,8 +3,8 @@ import { Mail, Phone, MapPin, User, AtSign, MessageSquare, PenLine } from "lucid
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import type { Variants } from "framer-motion";
-import { sendContactMessage } from "../hooks/useFetchQuery";
-import profil from "../assets/images/logo1.webp";
+import { sendContactMessage } from "../../hooks/useFetchQuery";
+import profil from "../../assets/images/logo1.webp";
 
 type ContactSectionProps = { id?: string };
 

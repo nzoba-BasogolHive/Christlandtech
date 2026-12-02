@@ -3,9 +3,9 @@ import React, { useEffect, useLayoutEffect, useRef, useState, useId } from "reac
 import { useTranslation } from "react-i18next";
 import { motion, type Variants } from "framer-motion";
 
-import imgMaintenance from "../assets/images/achat/6614c6fd-129e-450f-9b14-765118c05dc5.webp";
-import imgComms from "../assets/images/achat/Internet.webp";
-import imgThird from "../assets/images/achat/40ed6cec-b56c-42eb-a629-85143d1023b5.webp";
+import imgMaintenance from "../../assets/images/achat/6614c6fd-129e-450f-9b14-765118c05dc5.webp";
+import imgComms from "../../assets/images/achat/Internet.webp";
+import imgThird from "../../assets/images/achat/40ed6cec-b56c-42eb-a629-85143d1023b5.webp";
 
 type ServiceItem = {
   image: string;

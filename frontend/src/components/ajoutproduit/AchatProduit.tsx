@@ -1,6 +1,6 @@
 
 import * as React from "react";
-import { FiChevronRight, FiChevronDown } from "react-icons/fi";
+import { FiChevronLeft, FiChevronRight, FiChevronDown } from "react-icons/fi";
 import { MdOutlineWhatsapp } from "react-icons/md";
 import { FaTelegramPlane } from "react-icons/fa";
 import { SiSignal } from "react-icons/si";
@@ -9,14 +9,12 @@ import ReactCountryFlag from "react-country-flag";
 // @ts-ignore : la lib n'a pas de types, on ignore juste l'erreur TS
 import { allCountries } from "country-telephone-data";
 
-import { useFetchQuery, api, type ApiProduct } from "../hooks/useFetchQuery";
+import { useFetchQuery, api, type ApiProduct } from "../../hooks/useFetchQuery";
 
-import logo from "../assets/images/logo.webp";
-import ordi from "../assets/images/achat/779c4768-1ab0-4692-92a5-718c01baf4f8.jfif";
-import cana from "../assets/images/achat/0cbf9c9c-7cfd-4c3d-ae29-e2b2b0471cfe.jfif";
+import logo from "../../assets/images/logo.webp";
+import ordi from "../../assets/images/achat/779c4768-1ab0-4692-92a5-718c01baf4f8.jfif";
+import cana from "../../assets/images/achat/0cbf9c9c-7cfd-4c3d-ae29-e2b2b0471cfe.jfif";
 
-const ACCENT = "bg-[#00A8E8] text-white border-[#00A8E8]";
-const ACCENT_HOVER = "hover:opacity-90";
 const WHATSAPP_DEFAULT_PHONE = "+237691554641";
 const TELEGRAM_USERNAME = "Val237"; // ton compte service client, sans @
 // const SIGNAL_NUMBER = "+237691554641"; // si tu veux un numéro Signal fixe
@@ -79,6 +77,113 @@ const toMini = (p: ApiProduct): ProduitMini => ({
   image: getPrimaryImage(p),
 });
 
+// Galerie commune au modal de commande et à la page produit.
+// Les flèches et les miniatures permettent de parcourir TOUTES les photos.
+type ProductGalleryProps = {
+  images: string[];
+  productName: string;
+  selectedIndex: number;
+  onSelect: (index: number) => void;
+  compact?: boolean;
+};
+
+const ProductGallery: React.FC<ProductGalleryProps> = ({
+  images,
+  productName,
+  selectedIndex,
+  onSelect,
+  compact = false,
+}) => {
+  const pictures = images.length ? images : [FALLBACK_IMG];
+  const current = Math.min(Math.max(selectedIndex, 0), pictures.length - 1);
+  const multiple = pictures.length > 1;
+
+  const move = (step: number) => {
+    onSelect((current + step + pictures.length) % pictures.length);
+  };
+
+  return (
+    <div className="w-full min-w-0">
+      <div
+        className={`relative overflow-hidden rounded-xl border border-gray-200 bg-white ${
+          compact ? "h-44 sm:h-48" : "aspect-[4/3]"
+        }`}
+      >
+        <img
+          key={pictures[current]}
+          src={pictures[current]}
+          alt={`${productName} - photo ${current + 1}`}
+          loading="lazy"
+          className="h-full w-full object-contain p-3"
+          onError={(event) => {
+            if (event.currentTarget.src !== FALLBACK_IMG) {
+              event.currentTarget.src = FALLBACK_IMG;
+            }
+          }}
+        />
+        {multiple && (
+          <>
+            <button
+              type="button"
+              onClick={() => move(-1)}
+              className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full border border-gray-200 bg-white/95 p-2 text-gray-800 shadow-sm hover:bg-sky-50"
+              aria-label="Photo précédente"
+            >
+              <FiChevronLeft size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() => move(1)}
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full border border-gray-200 bg-white/95 p-2 text-gray-800 shadow-sm hover:bg-sky-50"
+              aria-label="Photo suivante"
+            >
+              <FiChevronRight size={18} />
+            </button>
+            <span className="absolute bottom-2 right-2 rounded-full bg-gray-900/70 px-2.5 py-1 text-[11px] font-medium text-white">
+              {current + 1} / {pictures.length}
+            </span>
+          </>
+        )}
+      </div>
+
+      {multiple && (
+        <div
+          className="mt-2 flex max-w-full gap-2 overflow-x-auto pb-2"
+          role="group"
+          aria-label="Toutes les photos du produit - défilement horizontal"
+        >
+          {pictures.map((image, index) => (
+            <button
+              key={`${image}-${index}`}
+              type="button"
+              onClick={() => onSelect(index)}
+              aria-label={`Afficher la photo ${index + 1} sur ${pictures.length}`}
+              aria-pressed={index === current}
+              className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 bg-white p-1 transition-colors ${
+                index === current
+                  ? "border-[#00A8E8]"
+                  : "border-gray-200 hover:border-sky-300"
+              }`}
+            >
+              <img
+                src={image}
+                alt=""
+                loading="lazy"
+                className="h-full w-full object-contain"
+                onError={(event) => {
+                  if (event.currentTarget.src !== FALLBACK_IMG) {
+                    event.currentTarget.src = FALLBACK_IMG;
+                  }
+                }}
+              />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const AchatProduit: React.FC<Props> = ({
   produit,
   productId,
@@ -96,14 +201,22 @@ const AchatProduit: React.FC<Props> = ({
   const telId = React.useId();
   const countrySearchId = React.useId();
 
-  // Décide si on doit fetcher
-  const shouldFetch = !produit && (!!productId || !!productSlug);
+  // Important : même en mode modal, `produit` est généralement une fiche
+  // miniature. Il faut charger les informations détaillées depuis Django.
+  const slugPourDetail = productSlug || produit?.slug || "";
+  const idPourDetail = productId || produit?.id;
   const detailPath = React.useMemo(() => {
-    if (productId) return `/api/catalog/products/${productId}/`;
-    if (productSlug)
-      return `/api/catalog/products/${encodeURIComponent(productSlug)}/`;
+    if (slugPourDetail) {
+      return `/api/catalog/products/${encodeURIComponent(slugPourDetail)}/`;
+    }
+    if (idPourDetail) return `/api/catalog/products/${idPourDetail}/`;
     return "";
-  }, [productId, productSlug]);
+  }, [slugPourDetail, idPourDetail]);
+  const shouldFetch = Boolean(detailPath);
+  const [activeImageIndex, setActiveImageIndex] = React.useState(0);
+  React.useEffect(() => {
+    setActiveImageIndex(0);
+  }, [idPourDetail, slugPourDetail]);
 
   // Chargement du produit
   const {
@@ -120,6 +233,168 @@ const AchatProduit: React.FC<Props> = ({
     if (fetched) return toMini(fetched);
     return null;
   }, [produit, fetched]);
+
+  // Réunit les données partielles de la liste et les données de détail.
+  // Le détail est prioritaire lorsqu'il est disponible.
+  const detail = React.useMemo<Record<string, unknown>>(() => ({
+    ...((produit || {}) as unknown as Record<string, unknown>),
+    ...((fetched || {}) as unknown as Record<string, unknown>),
+  }), [produit, fetched]);
+
+  const asRecord = (value: unknown): Record<string, unknown> =>
+    value !== null && typeof value === "object" && !Array.isArray(value)
+      ? value as Record<string, unknown>
+      : {};
+
+  const pick = (source: unknown, ...keys: string[]): unknown => {
+    const obj = asRecord(source);
+    for (const key of keys) {
+      const value = obj[key];
+      if (value !== null && value !== undefined && value !== "") return value;
+    }
+    return undefined;
+  };
+
+  const stringify = (value: unknown): string => {
+    if (value == null || value === "") return "";
+    if (typeof value === "boolean") return value ? "Oui" : "Non";
+    if (typeof value === "string" || typeof value === "number") return String(value);
+    if (Array.isArray(value)) return value.map(stringify).filter(Boolean).join(", ");
+    return stringify(pick(value, "nom", "label", "valeur", "value"));
+  };
+
+  // Aucun texte de remplacement ne doit apparaître pour les valeurs absentes.
+  const show = (value: unknown): string => stringify(value);
+
+  const withUnit = (value: unknown, unit: string): string | undefined =>
+    value === undefined || value === null || value === ""
+      ? undefined
+      : `${stringify(value)} ${unit}`;
+
+  const normalizeCode = (value: string): string =>
+    value.toLowerCase().normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+
+  // Les spécifications viennent des données du produit renvoyées par Django.
+  // On n'impose pas la même liste de champs à toutes les catégories.
+  type SpecItem = { code: string; label: string; value: unknown; unit: string };
+
+  const isUsable = (value: unknown): boolean => {
+    const text = stringify(value).trim();
+    return !!text && !["undefined", "null", "non renseigné", "n/a", "—", "-"].includes(text.toLowerCase());
+  };
+
+  const readSpecs = (source: unknown): SpecItem[] => {
+    if (!Array.isArray(source)) return [];
+
+    return source.flatMap((item): SpecItem[] => {
+      const raw = asRecord(item);
+      const attribut = asRecord(raw.attribut);
+      const code = stringify(
+        pick(raw, "code", "slug") ?? pick(attribut, "code", "slug")
+      );
+      const label = stringify(
+        pick(raw, "libelle", "label") ?? pick(attribut, "libelle", "nom") ?? code
+      );
+      const value = pick(raw, "value", "valeur", "valeur_text", "valeur_int", "valeur_dec", "valeur_choice");
+
+      if (!code || !isUsable(value)) return [];
+
+      return [{
+        code: normalizeCode(code),
+        label: label || code,
+        value,
+        unit: stringify(pick(raw, "unite", "unit") ?? pick(attribut, "unite")),
+      }];
+    });
+  };
+
+  const variants = Array.isArray(detail.variantes) ? detail.variantes : [];
+  const firstVariant = variants[0];
+
+  // Une variante n'est affichée dans la fiche générale que si elle est
+  // unique ou si TOUTES les variantes possèdent la même valeur.
+  // Cela évite d'annoncer arbitrairement la RAM, la couleur ou le stockage
+  // de la première variante quand le client peut en acheter une autre.
+  const variantSpecLists = variants.map((v) => readSpecs(pick(v, "specs")));
+  let sharedVariantSpecs: SpecItem[] = [];
+
+  if (variants.length === 1) {
+    sharedVariantSpecs = variantSpecLists[0].length
+      ? variantSpecLists[0]
+      : readSpecs(pick(detail, "specs_variante"));
+  } else if (variants.length > 1 && variantSpecLists.every((list) => list.length > 0)) {
+    sharedVariantSpecs = variantSpecLists[0].filter((candidate) =>
+      variantSpecLists.slice(1).every((list) =>
+        list.some((item) =>
+          item.code === candidate.code &&
+          stringify(item.value).trim() === stringify(candidate.value).trim() &&
+          item.unit === candidate.unit
+        )
+      )
+    );
+  }
+
+  const specsByCode = new Map<string, SpecItem>();
+  for (const item of readSpecs(
+    pick(detail, "specs_produit", "attributs", "caracteristiques")
+  )) {
+    specsByCode.set(item.code, item);
+  }
+  for (const item of sharedVariantSpecs) {
+    specsByCode.set(item.code, item);
+  }
+
+  // Les attributs internes ne doivent jamais apparaître sur une fiche publique.
+  const excludedCodes = new Set(["prix_achat", "cout_achat", "prix_promo", "nom_variante"]);
+
+  const technicalFields: Array<[string, string]> = Array.from(specsByCode.values())
+    .filter((item) => !excludedCodes.has(item.code))
+    .map((item): [string, string] => {
+      const rawValue = stringify(item.value).trim();
+      const hasUnit = item.unit && rawValue.toLowerCase().endsWith(` ${item.unit.toLowerCase()}`);
+      const value = item.unit && !hasUnit ? `${rawValue} ${item.unit}` : rawValue;
+      return [item.label, value];
+    })
+    .filter(([label, value]) => Boolean(label.trim()) && isUsable(value));
+
+  const formattedPrice = (value: unknown): string | undefined => {
+    if (value === undefined || value === null || value === "") return undefined;
+    const n = Number(value);
+    return Number.isFinite(n) ? `${n.toLocaleString("fr-FR")} FCFA` : undefined;
+  };
+
+  const stock = pick(detail, "stock") ?? pick(firstVariant, "stock");
+  const stockNum = stock === undefined ? NaN : Number(stock);
+  const available = pick(detail, "disponibilite") ?? (
+    Number.isFinite(stockNum)
+      ? (stockNum > 0 ? "En stock" : "Rupture de stock")
+      : undefined
+  );
+
+  // La valeur affichée sous « Modèle / Référence » vient UNIQUEMENT
+  // de la description courte renseignée dans le dashboard.
+  const modeleReference = pick(detail, "description_courte");
+
+  // Les informations générales ne s'affichent que lorsqu'elles existent.
+  // Les champs techniques spécifiques sont construits dynamiquement ci-dessus.
+  const identificationFields: Array<[string, unknown]> = ([
+    ["Marque", pick(detail, "marque")],
+    ["Modèle / Référence", modeleReference],
+    ["Catégorie", pick(detail, "categorie", "category")],
+    ["État", pick(detail, "etat", "state")],
+    ["Garantie", withUnit(pick(detail, "garantie_mois"), "mois") ?? pick(detail, "garantie")],
+    ["Disponibilité", available],
+    ["Dimensions", pick(detail, "dimensions")],
+    ["Poids", withUnit(pick(detail, "poids_grammes"), "g") ?? pick(detail, "poids")],
+    ["Prix de vente", formattedPrice(
+      pick(detail, "prix_from", "prix_normal", "price") ?? pick(firstVariant, "prix")
+    )],
+  ] as Array<[string, unknown]>).filter(([, value]) => isUsable(value));
+
+  const description = pick(detail, "description_long", "description_longue", "description");
 
   const isModal = !!onClose; // si onClose existe, on est dans le modal
   const isCompact = !!compact || isModal; // ✅ mode compact auto en modal
@@ -310,7 +585,7 @@ Téléphone : ${fullTel || "—"}`;
   };
 
   // ---- États intermédiaires ----
-  if (shouldFetch && loadingProduct) {
+  if (shouldFetch && loadingProduct && !produit) {
     return (
       <section ref={refEl} className="w-full">
         <div className="mx-auto max-w-screen-2xl px-4 py-10 text-center text-gray-600">
@@ -320,7 +595,7 @@ Téléphone : ${fullTel || "—"}`;
     );
   }
 
-  if (shouldFetch && productError) {
+  if (shouldFetch && productError && !produit) {
     return (
       <section ref={refEl} className="w-full">
         <div className="mx-auto max-w-screen-2xl px-4 py-10 text-center text-red-600">
@@ -334,7 +609,21 @@ Téléphone : ${fullTel || "—"}`;
 
   const translatePct = (promoIndex / PROMOS.length) * 100;
   const itemHeightPct = 100 / PROMOS.length;
-  const imgSrc = mini.image || FALLBACK_IMG;
+  // L'API de détail renvoie « images » (photo principale en premier).
+  // On utilise toute cette liste, et une photo de secours uniquement si elle est vide.
+  const imagesFromDetail = Array.isArray(detail.images) ? detail.images : [];
+  const galleryImages: string[] = Array.from(new Set(
+    imagesFromDetail
+      .map((image) => {
+        const url = typeof image === "string" ? image : pick(image, "url");
+        return typeof url === "string" ? url.trim() : "";
+      })
+      .filter((url): url is string => url.length > 0)
+  ));
+  if (galleryImages.length === 0) {
+    const fallback = stringify(pick(detail, "image")) || mini.image || FALLBACK_IMG;
+    galleryImages.push(fallback);
+  }
 
   // =======================
   // ✅ MODE COMPACT (MODAL)
@@ -343,30 +632,75 @@ Téléphone : ${fullTel || "—"}`;
     return (
       <section ref={refEl} className="w-full" aria-labelledby="achat-produit-titre">
         <div className="p-4 sm:p-6">
-          <div className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
-            {/* LEFT: produit */}
-            <aside className="rounded-2xl border border-gray-200 bg-gray-50 p-4 sm:p-5">
-              <div className="relative overflow-hidden rounded-xl bg-white border border-gray-100">
-                <div className="pt-[75%]" />
-                <img
-                  src={imgSrc}
-                  alt={mini.nom}
-                  loading="lazy"
-                  className="absolute inset-0 h-full w-full object-contain p-3"
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = FALLBACK_IMG;
-                  }}
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            {/* À gauche : galerie + nom, hors du panneau défilant d'informations. */}
+            <div className="flex min-w-0 flex-col gap-3">
+              <div className="shrink-0 rounded-2xl border border-gray-200 bg-white p-3">
+                <ProductGallery
+                  images={galleryImages}
+                  productName={mini.nom}
+                  selectedIndex={activeImageIndex}
+                  onSelect={setActiveImageIndex}
+                  compact
                 />
+                <div className="px-1 pt-3">
+                  <p className="text-xs font-semibold tracking-wider text-gray-500">PRODUIT SÉLECTIONNÉ</p>
+                  <h3 className="mt-1 break-words text-lg font-extrabold text-gray-900">{mini.nom}</h3>
+                </div>
               </div>
 
-              <div className="mt-4">
-                <p className="text-xs font-semibold tracking-wider text-gray-500">
-                  PRODUIT SÉLECTIONNÉ
+              {/* Les informations techniques défilent séparément des photos. */}
+              <aside className="min-w-0 rounded-2xl border border-gray-200 bg-gray-50 p-4 sm:p-5 lg:max-h-[34vh] lg:overflow-y-auto">
+              {loadingProduct && (
+                <p className="mt-3 text-xs text-gray-500" role="status">
+                  Chargement de la fiche technique…
                 </p>
-                <h3 className="mt-1 text-lg font-extrabold text-gray-900">{mini.nom}</h3>
-                
-              </div>
-            </aside>
+              )}
+              {productError && (
+                <p className="mt-3 text-xs text-amber-700" role="alert">
+                  Détails indisponibles : seules les informations déjà chargées sont affichées.
+                </p>
+              )}
+
+              {/* Une section vide est entièrement masquée : titre et séparateur inclus. */}
+              {identificationFields.length > 0 && (
+                <div className="mt-5 border-t border-gray-200 pt-4">
+                  <h4 className="text-sm font-extrabold text-gray-900">Identification du produit</h4>
+                  <dl className="mt-2 divide-y divide-gray-200/80">
+                    {identificationFields.map(([label, value]) => (
+                      <div key={label} className="grid grid-cols-[44%_minmax(0,1fr)] gap-2 py-2 text-xs">
+                        <dt className="font-semibold text-gray-600">{label}</dt>
+                        <dd className="min-w-0 break-words text-gray-900">{show(value)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+
+              {technicalFields.length > 0 && (
+                <div className="mt-5 border-t border-gray-200 pt-4">
+                  <h4 className="text-sm font-extrabold text-gray-900">Caractéristiques techniques</h4>
+                  <dl className="mt-2 divide-y divide-gray-200/80">
+                    {technicalFields.map(([label, value], index) => (
+                      <div key={`${label}-${index}`} className="grid grid-cols-[44%_minmax(0,1fr)] gap-2 py-2 text-xs">
+                        <dt className="font-semibold text-gray-600">{label}</dt>
+                        <dd className="min-w-0 break-words text-gray-900">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+
+              {isUsable(description) && (
+                <div className="mt-5 border-t border-gray-200 pt-4">
+                  <h4 className="text-sm font-extrabold text-gray-900">Description</h4>
+                  <p className="mt-2 whitespace-pre-line break-words text-xs leading-relaxed text-gray-700">
+                    {show(description)}
+                  </p>
+                </div>
+              )}
+              </aside>
+            </div>
 
             {/* RIGHT: form */}
             <article className="rounded-2xl border border-gray-200 bg-white shadow-sm">
@@ -379,15 +713,7 @@ Téléphone : ${fullTel || "—"}`;
                 </h2>
 
                 <div className="mt-4">
-                  <button
-                    type="button"
-                    aria-disabled="true"
-                    tabIndex={-1}
-                    className={`w-full mx-auto inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-3.5 text-[15px] font-semibold ${ACCENT} ${ACCENT_HOVER}`}
-                  >
-                    {t("com.nom")} : {mini.nom}
-                  </button>
-
+                  {/* Le nom du produit apparaît déjà au-dessus des informations, à gauche. */}
                   <form className="mt-5" onSubmit={handleSubmit}>
                     <div className="grid gap-5 w-full max-w-[620px] mx-auto">
                       <div>
@@ -670,33 +996,12 @@ Téléphone : ${fullTel || "—"}`;
       >
         {/* GAUCHE : image + infos */}
         <div className="flex flex-col">
-          <div className="group relative w-full overflow-hidden rounded-2xl border border-gray-200 bg-gradient-to-br from-gray-50 to-white">
-            <div className="pt-[78%]" />
-
-            <img
-              src={imgSrc}
-              loading="lazy"
-              width={300}
-              height={300}
-              alt={mini.nom}
-              className="
-                absolute inset-0 h-full w-full object-contain p-4
-                drop-shadow-sm
-                transition-transform duration-300
-                group-hover:scale-[1.03]
-              "
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src = FALLBACK_IMG;
-              }}
-            />
-
-            <div className="pointer-events-none absolute inset-0 ring-1 ring-black/5 rounded-2xl" />
-
-            {/* Badge ref */}
-            <div className="absolute left-3 top-3 rounded-full bg-white/80 px-3 py-1 text-[11px] font-semibold text-gray-700 ring-1 ring-black/5 backdrop-blur">
-              {t("com.ref")} {mini.ref}
-            </div>
-          </div>
+          <ProductGallery
+            images={galleryImages}
+            productName={mini.nom}
+            selectedIndex={activeImageIndex}
+            onSelect={setActiveImageIndex}
+          />
 
           <div className="mt-4">
             <h3 className="text-[18px] md:text-[20px] font-extrabold tracking-tight text-gray-900">
@@ -738,26 +1043,6 @@ Téléphone : ${fullTel || "—"}`;
 
               {/* Subtle divider */}
               <div className="mx-auto mt-3 h-[3px] w-16 rounded-full bg-[#00A8E8]/70" />
-
-              {/* Product name pill */}
-              <div className="mt-6">
-                <button
-                  type="button"
-                  aria-disabled="true"
-                  tabIndex={-1}
-                  className={`
-                    w-full sm:max-w-[560px] mx-auto
-                    inline-flex items-center justify-center gap-2
-                    rounded-2xl border border-[#00A8E8]/25
-                    bg-gradient-to-r from-[#00A8E8] to-[#0087c2]
-                    px-4 py-3.5
-                    text-[15px] font-bold text-white
-                    shadow-[0_10px_25px_-15px_rgba(0,168,232,0.9)]
-                  `}
-                >
-                  {t("com.nom")} : <span className="truncate">{mini.nom}</span>
-                </button>
-              </div>
 
               {/* ====== FORM ====== */}
               <form className="mt-6" onSubmit={handleSubmit}>

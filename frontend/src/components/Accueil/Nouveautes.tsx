@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+ import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Sparkles, Tag, ShieldCheck, PackageCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
@@ -7,7 +7,7 @@ import type { Variants } from "framer-motion";
 import { useKeenSlider } from "keen-slider/react";
 import "keen-slider/keen-slider.min.css";
 
-import { useLatestProducts } from "../hooks/useFetchQuery";
+import { useLatestProducts, useTopCategories } from "../../hooks/useFetchQuery";
 
 /* Image de secours */
 const ALL_KEY = "__ALL__";
@@ -66,6 +66,41 @@ export default function Nouveautes() {
     window.addEventListener("product:created", handleProductCreated);
     return () => window.removeEventListener("product:created", handleProductCreated);
   }, [refetch]);
+
+  // Le lien cible la vraie catégorie du produit (pas seulement l'onglet affiché).
+  const { data: topCategories = [] } = useTopCategories({ level: 1 });
+
+const getProductUrl = (p: any): string => {
+  const categoryName = String(
+    p.category?.nom || p.categorie?.nom || ""
+  ).trim();
+
+  const slugFromProduct =
+    p.category?.slug || p.categorie?.slug;
+
+  const matchingTopCategory = (topCategories ?? []).find(
+    (c: any) =>
+      c.slug === slugFromProduct ||
+      (
+        categoryName &&
+        String(c.nom || "").toLocaleLowerCase("fr") ===
+          categoryName.toLocaleLowerCase("fr")
+      )
+  );
+
+  const categorySlug =
+    matchingTopCategory?.slug || slugFromProduct;
+
+  const params = new URLSearchParams({
+    focus: String(p.id),
+  });
+
+  const path = categorySlug
+    ? `/produits/${encodeURIComponent(categorySlug)}`
+    : "/produits";
+
+  return `${path}?${params.toString()}`;
+};
 
   /* Onglets */
   const [activeTab, setActiveTab] = useState<string>(ALL_KEY);
@@ -214,106 +249,112 @@ export default function Nouveautes() {
           overflow-hidden
         "
       >
-        {/* halo */}
-        <div
-          className="
-            pointer-events-none absolute -inset-24 opacity-0 group-hover:opacity-100
-            transition-opacity duration-300
-            bg-[radial-gradient(circle_at_50%_20%,rgba(0,169,220,0.20),transparent_60%)]
-          "
-        />
+        <Link
+          to={getProductUrl(p)}
+          className="block h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9DC]"
+          aria-label={`Voir ${p.nom} dans sa catégorie`}
+        >
+          {/* halo */}
+          <div
+            className="
+              pointer-events-none absolute -inset-24 opacity-0 group-hover:opacity-100
+              transition-opacity duration-300
+              bg-[radial-gradient(circle_at_50%_20%,rgba(0,169,220,0.20),transparent_60%)]
+            "
+          />
 
-        {/* shine */}
-        <div
-          className="
-            pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100
-            transition-[opacity,transform]
-            bg-[linear-gradient(115deg,transparent_0%,rgba(255,255,255,0.45)_40%,transparent_70%)]
-            translate-x-[-35%] group-hover:translate-x-[35%]
-          "
-          style={{
-            transitionDuration: "250ms, 700ms",
-            transitionTimingFunction: "ease, ease",
-          }}
-        />
+          {/* shine */}
+          <div
+            className="
+              pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100
+              transition-[opacity,transform]
+              bg-[linear-gradient(115deg,transparent_0%,rgba(255,255,255,0.45)_40%,transparent_70%)]
+              translate-x-[-35%] group-hover:translate-x-[35%]
+            "
+            style={{
+              transitionDuration: "250ms, 700ms",
+              transitionTimingFunction: "ease, ease",
+            }}
+          />
 
-        <div className="p-4 sm:p-5 flex h-full flex-col">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-gray-600 truncate max-w-[60%]">
-              {categoryLabel}
-            </span>
-            <StateBadge state={p.state} />
-          </div>
-
-          <div className="mt-3 rounded-2xl border border-gray-200/70 bg-white overflow-hidden">
-            <div className="relative h-[190px] sm:h-[220px] md:h-[250px]">
-              <img
-                src={p.image || FALLBACK_SVG}
-                alt={p.nom}
-                width={600}
-                height={600}
-                className="
-                  w-full h-full object-contain object-center block
-                  transition-transform duration-500
-                  group-hover:scale-[1.06]
-                "
-                loading="lazy"
-                onError={(e) => {
-                  const img = e.currentTarget as HTMLImageElement;
-                  if (img.src !== FALLBACK_SVG) img.src = FALLBACK_SVG;
-                }}
-              />
-              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300" />
+          <div className="p-4 sm:p-5 flex h-full flex-col">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-gray-600 truncate max-w-[60%]">
+                {categoryLabel}
+              </span>
+              <StateBadge state={p.state} />
             </div>
-          </div>
 
-          <h4 className="mt-3 text-xs sm:text-sm text-gray-500 text-center">
-            {brandLabel}
-          </h4>
+            <div className="mt-3 rounded-2xl border border-gray-200/70 bg-white overflow-hidden">
+              <div className="relative h-[190px] sm:h-[220px] md:h-[250px]">
+                <img
+                  src={p.image || FALLBACK_SVG}
+                  alt={p.nom}
+                  width={600}
+                  height={600}
+                  className="
+                    w-full h-full object-contain object-center block
+                    transition-transform duration-500
+                    group-hover:scale-[1.06]
+                  "
+                  loading="lazy"
+                  onError={(e) => {
+                    const img = e.currentTarget as HTMLImageElement;
+                    if (img.src !== FALLBACK_SVG) img.src = FALLBACK_SVG;
+                  }}
+                />
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300" />
+              </div>
+            </div>
 
-          <div className="mt-1 px-1 flex-1">
-            <p
-              className="
-                font-extrabold text-gray-900 text-sm sm:text-base text-center
-                overflow-hidden [display:-webkit-box] [WebkitBoxOrient:vertical] [WebkitLineClamp:2]
-                group-hover:text-[#00A9DC] transition-colors
-              "
-              title={p.nom}
-            >
-              {p.nom}
-            </p>
+            <h4 className="mt-3 text-xs sm:text-sm text-gray-500 text-center">
+              {brandLabel}
+            </h4>
 
-            {p.specs && (
+            <div className="mt-1 px-1 flex-1">
               <p
                 className="
-                  mt-2 text-xs sm:text-sm text-gray-600 text-center
-                  overflow-hidden [display:-webkit-box] [WebkitBoxOrient:vertical] [WebkitLineClamp:3]
+                  font-extrabold text-gray-900 text-sm sm:text-base text-center
+                  overflow-hidden [display:-webkit-box] [WebkitBoxOrient:vertical] [WebkitLineClamp:2]
+                  group-hover:text-[#00A9DC] transition-colors
                 "
-                title={p.specs}
+                title={p.nom}
               >
-                {p.specs}
+                {p.nom}
               </p>
-            )}
-          </div>
 
-          <div className="mt-3 flex items-center justify-center">
-            {priceDisplay ? (
-              <span className="inline-flex items-center gap-2 rounded-full bg-[#00A9DC] text-white px-4 py-2 text-sm sm:text-base font-extrabold">
-                Fcfa {priceDisplay}
-              </span>
-            ) : (
-              <span className="text-gray-400 text-xs sm:text-sm">
-                Prix indisponible
-              </span>
-            )}
-          </div>
+              {p.specs && (
+                <p
+                  className="
+                    mt-2 text-xs sm:text-sm text-gray-600 text-center
+                    overflow-hidden [display:-webkit-box] [WebkitBoxOrient:vertical] [WebkitLineClamp:3]
+                  "
+                  title={p.specs}
+                >
+                  {p.specs}
+                </p>
+              )}
+            </div>
 
-          <div className="mt-4 flex items-center justify-center">
-            <span className="text-[11px] text-gray-500 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition duration-300">
-              Survolez pour zoom ✨
-            </span>
+            <div className="mt-3 flex items-center justify-center">
+              {priceDisplay ? (
+                <span className="inline-flex items-center gap-2 rounded-full bg-[#00A9DC] text-white px-4 py-2 text-sm sm:text-base font-extrabold">
+                  Fcfa {priceDisplay}
+                </span>
+              ) : (
+                <span className="text-gray-400 text-xs sm:text-sm">
+                  Prix indisponible
+                </span>
+              )}
+            </div>
+
+            <div className="mt-4 flex items-center justify-center">
+              <span className="text-[11px] text-gray-500 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition duration-300">
+                Survolez pour zoom ✨
+              </span>
+            </div>
           </div>
-        </div>
+        </Link>
       </motion.article>
     );
   };
@@ -432,7 +473,7 @@ export default function Nouveautes() {
       )}
 
       <motion.button
-        onClick={() => navigate("/Produits")}
+        onClick={() => navigate("/produits")}
         className="
           mt-5 inline-flex items-center justify-center gap-2
           rounded-2xl px-6 py-2.5 md:py-3

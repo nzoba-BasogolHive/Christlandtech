@@ -1,7 +1,7 @@
 import React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
+import Sidebar from "../components/ajoutproduit/Sidebar";
+import Header from "../components/ajoutproduit/Header";
 import StatCard from "../components/StatCard";
 import Compte from "../pages/Compte";
 import TopToast from "../components/TopToast";
@@ -71,7 +71,7 @@ const Sighup: React.FC = () => {
 
           <div className="flex flex-col md:flex-row justify-between gap-10 pt-8">
             <Compte />
-          
+
           </div>
 
           {statsError && (

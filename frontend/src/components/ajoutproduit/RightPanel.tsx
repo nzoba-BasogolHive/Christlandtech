@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { useMostDemandedProducts } from "../hooks/useFetchQuery";
+import { useMostDemandedProducts } from "../../hooks/useFetchQuery";
 
 const FALLBACK = "/Dispositivos.webp";
 

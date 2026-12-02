@@ -1,12 +1,12 @@
-import React, {  } from "react";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
-import Banner from "../components/Banner";
-import ProductEditForm from "../components/ProductEditForm";
-import RightPanel1 from "../components/RightPanel1";
+import React, { } from "react";
+import Sidebar from "../components/ajoutproduit/Sidebar";
+import Header from "../components/ajoutproduit/Header";
+import Banner from "../components/ajoutproduit/Banner";
+import ProductEditForm from "../components/ajoutproduit/ProductEditForm";
+import RightPanel1 from "../components/ajoutproduit/RightPanel1";
 
 const UpdateProduct: React.FC = () => {
-  
+
 
   return (
     <div className="min-h-screen bg-[#F4F5F8]">
@@ -30,9 +30,9 @@ const UpdateProduct: React.FC = () => {
             </div>
 
             {/* RightPanel1 : en dessous sur mobile, à droite sur grand écran */}
-       
-              <RightPanel1 />
-          
+
+            <RightPanel1 />
+
           </div>
         </div>
       </div>

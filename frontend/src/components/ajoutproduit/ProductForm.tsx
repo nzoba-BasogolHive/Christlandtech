@@ -8,11 +8,11 @@ import {
   useCouleurs,
   uploadProductImage,
   type ProductPayload,
-} from "../hooks/useFetchQuery";
+} from "../../hooks/useFetchQuery";
 import { useNavigate } from "react-router-dom"; // ⬅️ AJOUT
-import ComboCreate, { type ComboOption } from "./ComboCreate";
-import DateTimePicker, { parseLocalDateTime } from "./DateTimePicker";
-import MultiComboCreate from "./MultiComboCreate";
+import ComboCreate, { type ComboOption } from "../ComboCreate";
+import DateTimePicker, { parseLocalDateTime } from "../DateTimePicker";
+import MultiComboCreate from "../MultiComboCreate";
 import { useQueryClient } from "@tanstack/react-query";  // ⬅️ AJOUTER ÇA
 type ProduitFormState = {
   nom: string;
@@ -149,28 +149,28 @@ sous_categorie: "",
 // Attributs dynamiques saisis
 const [prodAttrs, setProdAttrs] = useState<Record<string, any>>({});
 const [varAttrs, setVarAttrs] = useState<Record<string, any>>({});
-  // const addImage = () =>
-  //   setImages((arr) => [
-  //     ...arr,
-  //     {
-  //       url: "",
-  //       alt_text: "",
-  //       position: (arr[arr.length - 1]?.position ?? arr.length) + 1,
-  //       principale: false,
-  //       _localFile: null,
-  //       _uploading: false,
-  //       _error: null,
-  //     },
-  //   ]);
+  const addImage = () =>
+    setImages((arr) => [
+      ...arr,
+      {
+        url: "",
+        alt_text: "",
+        position: (arr[arr.length - 1]?.position ?? arr.length) + 1,
+        principale: false,
+        _localFile: null,
+        _uploading: false,
+        _error: null,
+      },
+    ]);
 
-  // const removeImage = (idx: number) =>
-  //   setImages((arr) => (arr.length <= 1 ? arr : arr.filter((_, i) => i !== idx)));
+  const removeImage = (idx: number) =>
+    setImages((arr) => (arr.length <= 1 ? arr : arr.filter((_, i) => i !== idx)));
 
   const updateImage = (idx: number, patch: Partial<ImgRow>) =>
     setImages((arr) => arr.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
 
-  // const setPrincipale = (idx: number) =>
-  //   setImages((arr) => arr.map((r, i) => ({ ...r, principale: i === idx })));
+  const setPrincipale = (idx: number) =>
+    setImages((arr) => arr.map((r, i) => ({ ...r, principale: i === idx })));
 
   // fichier -> upload -> url
   // const onSelectFile = async (idx: number, file: File | null) => {
@@ -195,30 +195,45 @@ const [varAttrs, setVarAttrs] = useState<Record<string, any>>({});
 
 const onSelectFile = async (idx: number, file: File | null) => {
   if (!file) {
-    setImages([{ url: "", alt_text: "", position: 1, principale: true } as any]);
+    updateImage(idx, { _localFile: null, _error: null });
     return;
   }
 
-  updateImage(idx, { _localFile: file, _uploading: true, _error: null });
+  updateImage(idx, {
+    _localFile: file,
+    _uploading: true,
+    _error: null,
+  });
 
   try {
     const { url } = await uploadProductImage(file);
 
-    // ✅ MODE 1 IMAGE : on écrase tout
-    setImages([
-      {
-        url,
-        alt_text: images[idx]?.alt_text || "",
-        position: 1,
-        principale: true,
-        _localFile: null,
-        _uploading: false,
-        _error: null,
-      },
-    ]);
+    updateImage(idx, {
+      url,
+      _localFile: null,
+      _uploading: false,
+      _error: null,
+    });
+
+    setImages((arr) => {
+      const hasMain = arr.some((img) => img.principale);
+      if (hasMain) return arr;
+
+      return arr.map((img, i) => ({
+        ...img,
+        principale: i === idx,
+      }));
+    });
   } catch (e: any) {
-    updateImage(idx, { _uploading: false, _error: e?.message || "Upload échoué" });
-    setToast({ kind: "error", msg: e?.message || "Échec de l’upload de l’image." });
+    updateImage(idx, {
+      _uploading: false,
+      _error: e?.message || "Upload échoué",
+    });
+
+    setToast({
+      kind: "error",
+      msg: e?.message || "Échec de l’upload de l’image.",
+    });
   }
 };
 
@@ -527,11 +542,12 @@ const validateRequired = (): string | null => {
 
 
 const validImages = images.filter((i) => (i.url || "").trim() !== "");
+
 const imagesPayload = validImages.map((i, index) => ({
   url: i.url.trim(),
   alt_text: (i.alt_text || "").trim(),
   position: index + 1,
-  principale: index === 0, // ✅ toujours la première en principale (mode 1 image)
+  principale: !!i.principale,
 }));
 
 
@@ -1239,7 +1255,7 @@ const renderAttrInput = (
         </div>
 
         {/* Alt text */}
-        {/* <div className="md:col-span-3">
+        <div className="md:col-span-3">
           <input
             type="text"
             placeholder="Alt text"
@@ -1250,10 +1266,10 @@ const renderAttrInput = (
             }
             className="border rounded-lg p-2 bg-gray-100 w-full outline-[#00A9DC]"
           />
-        </div> */}
+        </div>
 
         {/* Position */}
-        {/* <div className="md:col-span-2">
+        <div className="md:col-span-2">
           <input
             type="number"
             placeholder="Position"
@@ -1268,10 +1284,10 @@ const renderAttrInput = (
             }
             className="border rounded-lg p-2 bg-gray-100 w-full outline-[#00A9DC]"
           />
-        </div> */}
+        </div>
 
         {/* Principale */}
-        {/* <div className="md:col-span-1">
+        <div className="md:col-span-1">
           <label className="inline-flex items-center gap-2">
             <input
               type="radio"
@@ -1285,11 +1301,11 @@ const renderAttrInput = (
               Principale
             </span>
           </label>
-        </div> */}
+        </div>
 
 
         {/* Bouton supprimer */}
-        {/* <div className="md:col-span-1 flex justify-end">
+        <div className="md:col-span-1 flex justify-end">
           <button
             type="button"
             onClick={() => removeImage(idx)}
@@ -1303,7 +1319,7 @@ const renderAttrInput = (
           >
             -
           </button>
-        </div> */}
+        </div>
 
         {/* Aperçu + URL */}
         <div className="md:col-span-12 text-sm mt-1">
@@ -1335,7 +1351,7 @@ const renderAttrInput = (
     ))}
  </fieldset>
 
-  {/* <div className="mt-3">
+  <div className="mt-3">
     <button
       type="button"
       onClick={addImage}
@@ -1343,7 +1359,7 @@ const renderAttrInput = (
     >
       + Ajouter une image
     </button>
-  </div> */}
+  </div>
 </div>
 
         {/* ===== Variante ===== */}

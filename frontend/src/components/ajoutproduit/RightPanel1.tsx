@@ -1,5 +1,5 @@
 import React from "react";
-import { useLatestProducts } from "../hooks/useFetchQuery";
+import { useLatestProducts } from "../../hooks/useFetchQuery";
 
 const FALLBACK = "/Dispositivos.webp";
 

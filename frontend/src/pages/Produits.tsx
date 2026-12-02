@@ -1,11 +1,8 @@
 import React from "react";
-import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-import ScrollToTopButton from "../components/ScrollToTopButton";
-import Presentation from "../components/Presentation";
-import ContactSection from "../components/ContactSection";
-import AchatProduitModal from "../components/AchatProduitModal";
-import { useNavigate, useParams } from "react-router-dom";
+import Presentation from "../components/produit/Presentation";
+import ContactSection from "../components/Accueil/ContactSection";
+import AchatProduitModal from "../components/produit/AchatProduitModal";
 
 export type ProduitMini = {
   id: number;
@@ -19,49 +16,28 @@ const Produits: React.FC = () => {
   const [selectedProduct, setSelectedProduct] =
     React.useState<ProduitMini | null>(null);
 
-  const [showOrderModal, setShowOrderModal] = React.useState(false);
-
-  const { categorySlug } = useParams();
-  const navigate = useNavigate();
-
-  console.log(categorySlug);
-
-  const handleOrder = (p: ProduitMini) => {
-    setSelectedProduct(p);
-
-    if (categorySlug && categorySlug !== "tous") {
-      navigate(`/produits/${categorySlug}/${p.slug}`);
-    } else {
-      navigate(`/produit/${p.slug}`);
-    }
-
-    setShowOrderModal(true);
+  const handleOrder = (produit: ProduitMini) => {
+    // Le modal s'ouvre sur la page actuelle ; ne pas naviguer vers une autre route.
+    setSelectedProduct(produit);
   };
 
-  const handleCloseOrderModal = () => {
-    setShowOrderModal(false);
-    setSelectedProduct(null);
-  };
+  const handleCloseOrderModal = () => setSelectedProduct(null);
 
   return (
-    <>
-      <Navbar />
-      <main className="pt-1 md:pt-10">
-        <Presentation onOrder={handleOrder} />
+    <main className="pt-1 md:pt-10">
+      <Presentation onOrder={handleOrder} />
 
-        {selectedProduct && (
-          <AchatProduitModal
-            open={showOrderModal}
-            produit={selectedProduct}
-            onClose={handleCloseOrderModal}
-          />
-        )}
+      {selectedProduct !== null && (
+        <AchatProduitModal
+          open={true}
+          produit={selectedProduct}
+          onClose={handleCloseOrderModal}
+        />
+      )}
 
-        <ContactSection id="contact" />
-        <ScrollToTopButton />
-        <Footer />
-      </main>
-    </>
+      <ContactSection id="contact" />
+      <Footer />
+    </main>
   );
 };
 

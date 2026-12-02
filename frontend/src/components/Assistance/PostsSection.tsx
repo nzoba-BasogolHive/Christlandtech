@@ -1,5 +1,5 @@
 import React from "react";
-import { useBlogPosts, media } from "../hooks/useFetchQuery";
+import { useBlogPosts, media } from "../../hooks/useFetchQuery";
 import { motion } from "framer-motion";
 import type { Variants, Transition } from "framer-motion";
 import { useTranslation } from "react-i18next";

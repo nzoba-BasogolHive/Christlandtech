@@ -1,10 +1,10 @@
 
 import React from "react";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
-import Banner from "../components/Banner";
-import CathegorieForm from "../components/CathegorieForm";
-import RightPanel1 from "../components/RightPanel1";
+import Sidebar from "../components/ajoutproduit/Sidebar";
+import Header from "../components/ajoutproduit/Header";
+import Banner from "../components/ajoutproduit/Banner";
+import CathegorieForm from "../components/ajoutcategorie/CathegorieForm";
+import RightPanel1 from "../components/ajoutproduit/RightPanel1";
 
 const AddCathegorie: React.FC = () => {
   return (
@@ -16,9 +16,9 @@ const AddCathegorie: React.FC = () => {
         <div className="w-full flex flex-col">
           <Header />
           <Banner label="Ajouter une catégorie" />
-         <div className="flex flex-col lg:flex-row gap-8 pt-6">
+          <div className="flex flex-col lg:flex-row gap-8 pt-6">
             <div className="flex-1">
-            <CathegorieForm />
+              <CathegorieForm />
             </div>
             <RightPanel1 />
           </div>

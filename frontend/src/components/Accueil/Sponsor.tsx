@@ -6,11 +6,11 @@ import { motion, useInView } from "framer-motion";
 import type { Variants } from "framer-motion";
 import "keen-slider/keen-slider.min.css";
 
-import hp from "../assets/images/Logos/hp.webp";
-import apple from "../assets/images/Logos/apple.webp";
-import lenovo from "../assets/images/Logos/lenovo.webp";
-import canon from "../assets/images/Logos/canon.webp";
-import android from "../assets/images/Logos/android.webp";
+import hp from "../../assets/images/Logos/hp.webp";
+import apple from "../../assets/images/Logos/apple.webp";
+import lenovo from "../../assets/images/Logos/lenovo.webp";
+import canon from "../../assets/images/Logos/canon.webp";
+import android from "../../assets/images/Logos/android.webp";
 
 const logos = [
   { src: hp, alt: "Logo HP" },

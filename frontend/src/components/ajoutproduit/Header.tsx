@@ -40,7 +40,7 @@ const Header: React.FC = () => {
   return (
     <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 lg:gap-0 pt-8 lg:pt-0">
       <div>
-        <h2 className="text-sm text-gray-600">Hi, Franck !</h2>
+        <h2 className="text-sm text-gray-600">Hi !</h2>
         <h1 className="text-xl font-bold">Bon retour !</h1>
       </div>
 

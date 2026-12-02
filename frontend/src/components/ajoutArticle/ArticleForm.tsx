@@ -3,7 +3,7 @@ import {
   createDashboardArticle,
   uploadProductImage,
   type NewArticlePayload,
-} from "../hooks/useFetchQuery";
+} from "../../hooks/useFetchQuery";
 import { useNavigate } from "react-router-dom";
 
 const ArticleForm: React.FC = () => {
