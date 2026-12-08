@@ -52,6 +52,9 @@ export type ProduitMini = {
   nom: string;
   ref?: string;
   image?: string;
+  prix_from?: ApiProduct["prix_from"];
+  old_price_from?: ApiProduct["old_price_from"];
+  promo_now?: ApiProduct["promo_now"];
 };
 
 type Props = {
@@ -75,6 +78,9 @@ const toMini = (p: ApiProduct): ProduitMini => ({
   nom: p.nom,
   ref: p.slug?.toUpperCase(),
   image: getPrimaryImage(p),
+  prix_from: p.prix_from,
+  old_price_from: p.old_price_from,
+  promo_now: p.promo_now,
 });
 
 // Galerie commune au modal de commande et à la page produit.
@@ -228,6 +234,12 @@ const AchatProduit: React.FC<Props> = ({
     keepPreviousData: false,
   });
 
+  React.useEffect(() => {
+    if (productError && import.meta.env.DEV) {
+      console.warn("[AchatProduit] Échec du détail", detailPath, productError);
+    }
+  }, [productError, detailPath]);
+
   const mini: ProduitMini | null = React.useMemo(() => {
     if (produit) return produit;
     if (fetched) return toMini(fetched);
@@ -348,7 +360,7 @@ const AchatProduit: React.FC<Props> = ({
   }
 
   // Les attributs internes ne doivent jamais apparaître sur une fiche publique.
-  const excludedCodes = new Set(["prix_achat", "cout_achat", "prix_promo", "nom_variante"]);
+  const excludedCodes = new Set(["prix_achat", "cout_achat", "prix_promo", "nom_variante", "prix_vente", "prix_normal", "prix_promotionnel", "prix_from", "price", "prix"]);
 
   const technicalFields: Array<[string, string]> = Array.from(specsByCode.values())
     .filter((item) => !excludedCodes.has(item.code))
@@ -360,11 +372,49 @@ const AchatProduit: React.FC<Props> = ({
     })
     .filter(([label, value]) => Boolean(label.trim()) && isUsable(value));
 
-  const formattedPrice = (value: unknown): string | undefined => {
-    if (value === undefined || value === null || value === "") return undefined;
-    const n = Number(value);
-    return Number.isFinite(n) ? `${n.toLocaleString("fr-FR")} FCFA` : undefined;
+  // Prix publics uniquement : ne jamais afficher le coût d'achat fournisseur.
+  const readPrice = (value: unknown): number | undefined => {
+    if (typeof value !== "number" && typeof value !== "string") return undefined;
+    if (typeof value === "string" && !value.trim()) return undefined;
+    const amount = Number(value);
+    return Number.isFinite(amount) && amount >= 0 ? amount : undefined;
   };
+
+  const formattedPrice = (value: number): string =>
+    `${value.toLocaleString("fr-FR")} FCFA`;
+
+  // Le catalogue fournit déjà le prix effectif et le statut de promotion.
+  // Garder les trois champs d'une même réponse, sans mélanger les variantes.
+  const priceSource = readPrice(fetched?.prix_from) !== undefined
+    ? fetched
+    : produit;
+  const displayPrice = readPrice(priceSource?.prix_from);
+  const normalPrice = readPrice(priceSource?.old_price_from);
+  const hasDiscount = priceSource?.promo_now === true &&
+    displayPrice !== undefined && normalPrice !== undefined &&
+    normalPrice > displayPrice;
+
+  const renderProductPrice = () => displayPrice === undefined ? null : (
+    <div className="mt-3 border-t border-gray-100 pt-3" aria-label="Prix du produit">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold text-gray-500">
+          {hasDiscount ? "Prix promotionnel" : "Prix de vente"}
+        </span>
+        {hasDiscount && (
+          <span className="rounded-md bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-700">PROMO</span>
+        )}
+      </div>
+      <p className={`mt-1 break-words text-xl font-extrabold sm:text-2xl ${hasDiscount ? "text-red-600" : "text-gray-900"}`}>
+        {formattedPrice(displayPrice)}
+      </p>
+      {hasDiscount && normalPrice !== undefined && (
+        <p className="mt-1 text-sm text-gray-500">
+          <span className="mr-2">Ancien prix :</span>
+          <del>{formattedPrice(normalPrice)}</del>
+        </p>
+      )}
+    </div>
+  );
 
   const stock = pick(detail, "stock") ?? pick(firstVariant, "stock");
   const stockNum = stock === undefined ? NaN : Number(stock);
@@ -389,9 +439,6 @@ const AchatProduit: React.FC<Props> = ({
     ["Disponibilité", available],
     ["Dimensions", pick(detail, "dimensions")],
     ["Poids", withUnit(pick(detail, "poids_grammes"), "g") ?? pick(detail, "poids")],
-    ["Prix de vente", formattedPrice(
-      pick(detail, "prix_from", "prix_normal", "price") ?? pick(firstVariant, "prix")
-    )],
   ] as Array<[string, unknown]>).filter(([, value]) => isUsable(value));
 
   const description = pick(detail, "description_long", "description_longue", "description");
@@ -646,6 +693,7 @@ Téléphone : ${fullTel || "—"}`;
                 <div className="px-1 pt-3">
                   <p className="text-xs font-semibold tracking-wider text-gray-500">PRODUIT SÉLECTIONNÉ</p>
                   <h3 className="mt-1 break-words text-lg font-extrabold text-gray-900">{mini.nom}</h3>
+                  {renderProductPrice()}
                 </div>
               </div>
 
@@ -658,7 +706,7 @@ Téléphone : ${fullTel || "—"}`;
               )}
               {productError && (
                 <p className="mt-3 text-xs text-amber-700" role="alert">
-                  Détails indisponibles : seules les informations déjà chargées sont affichées.
+                 
                 </p>
               )}
 
@@ -1010,6 +1058,7 @@ Téléphone : ${fullTel || "—"}`;
             <p className="mt-1 text-[12px] md:text-[13px] text-gray-500">
               {t("com.ref")} <span className="font-medium text-gray-700">{mini.ref}</span>
             </p>
+            {renderProductPrice()}
           </div>
         </div>
 
